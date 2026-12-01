@@ -1,11 +1,11 @@
 /* ===================== Utilidades ===================== */
-const VERSION='4.8.0'; // tiene que coincidir con package.json (build.sh lo comprueba)
+const VERSION='4.9.0'; // tiene que coincidir con package.json (build.sh lo comprueba)
 const W=6000,H=4000;          // tamaño de la zona de trabajo
 const ZMIN=0.2,ZMAX=3;
 const escA=v=>esc(v).replace(/"/g,'&quot;');
 let uidN=0; const uid=(p='n')=>p+Date.now().toString(36)+(uidN++).toString(36)+Math.random().toString(36).slice(2,6);
-const parseF=s=>{const o={};(s||'').split(' ').forEach(x=>{if(x==='pk')o.pk=1;else if(x==='null')o.nul=1;else if(x==='uq')o.uq=1;else if(x==='pmin')o.pmin=1;else if(x==='cas')o.cas=1;else if(x==='isa')o.isa=1;else if(x==='red')o.red=1;else if(x.startsWith('fk:'))o.fk=x.slice(3);});return o;};
-const joinF=o=>[o.pk&&'pk',o.nul&&'null',o.uq&&'uq',o.fk&&o.pmin&&'pmin',o.fk&&o.cas&&'cas',o.fk&&o.isa&&'isa',o.fk&&('fk:'+o.fk),o.red&&'red'].filter(Boolean).join(' ');
+const parseF=s=>{const o={};(s||'').split(' ').forEach(x=>{if(x==='pk')o.pk=1;else if(x==='null')o.nul=1;else if(x==='uq')o.uq=1;else if(x==='pmin')o.pmin=1;else if(x==='cas')o.cas=1;else if(x==='isa')o.isa=1;else if(x==='red')o.red=1;else if(x==='del')o.del=1;else if(x.startsWith('fk:'))o.fk=x.slice(3);});return o;};
+const joinF=o=>[o.pk&&'pk',o.nul&&'null',o.uq&&'uq',o.fk&&o.pmin&&'pmin',o.fk&&o.cas&&'cas',o.fk&&o.isa&&'isa',o.fk&&('fk:'+o.fk),o.red&&'red',o.del&&'del'].filter(Boolean).join(' ');
 const lc=s=>String(s||'').trim().toLowerCase();
 const VIEWS={enun:'Enunciado',bo:'Boceto',er:'E-R',rel:'Relacional',ded:'DED',sql:'SQL',test:'Probar'};
 const TYPES=['INT','SMALLINT','TINYINT','VARCHAR(45)','VARCHAR(100)','CHAR(9)','DATE','TIME','DATETIME','DECIMAL(8,2)','TEXT','BOOLEAN'];
@@ -24,7 +24,7 @@ const ICO={
 function toast(msg,kind){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast'+(kind?' '+kind:'');t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),kind==='warn'?5200:3200);}
 const cleanNotes=v=>((v&&v.notes)||[]).map(n=>({id:n.id,k:'note',x:n.x,y:n.y,w:n.w||180,c:n.c||'y',text:String(n.text||''),...(n.lk?{lk:1}:{}),...(n.from?{from:String(n.from)}:{}),...(Array.isArray(n.to)&&n.to.length?{to:n.to.map(String)}:{})}));
 // er y bo (boceto) comparten formato: nodos y líneas
-const cleanModel=(v,m)=>(m==='er'||m==='bo')?{nodes:((v&&v.nodes)||[]).map(n=>({id:n.id,k:n.k,n:n.n,x:n.x,y:n.y,f:n.f||{}})),links:((v&&v.links)||[]).map(l=>({id:l.id,a:l.a,b:l.b,c:l.c||null,mn:l.mn??null,mx:l.mx??null,...(l.sup?{sup:1}:{}),...(m==='bo'&&l.n?{n:String(l.n)}:{}),...(l.ea?{ea:l.ea}:{}),...(l.eb?{eb:l.eb}:{}),...(Array.isArray(l.at)&&l.at.length?{at:l.at.map(String)}:{}),...(typeof l.bend==='number'&&l.bend?{bend:l.bend}:{}),...(l.red?{red:1}:{})})),notes:cleanNotes(v)}:{t:((v&&v.t)||[]).map(t=>({id:t.id,n:t.n,x:t.x,y:t.y,c:(t.c||[]).map(c=>[c[0],c[1],c[2]]),...(t.lk?{lk:1}:{}),...(t.red?{red:1}:{}),...(t.redn?{redn:1}:{})})),notes:cleanNotes(v)};
+const cleanModel=(v,m)=>(m==='er'||m==='bo')?{nodes:((v&&v.nodes)||[]).map(n=>({id:n.id,k:n.k,n:n.n,x:n.x,y:n.y,f:n.f||{}})),links:((v&&v.links)||[]).map(l=>({id:l.id,a:l.a,b:l.b,c:l.c||null,mn:l.mn??null,mx:l.mx??null,...(l.sup?{sup:1}:{}),...(m==='bo'&&l.n?{n:String(l.n)}:{}),...(l.ea?{ea:l.ea}:{}),...(l.eb?{eb:l.eb}:{}),...(Array.isArray(l.at)&&l.at.length?{at:l.at.map(String)}:{}),...(typeof l.bend==='number'&&l.bend?{bend:l.bend}:{}),...(l.red?{red:1}:{}),...(l.del?{del:1}:{})})),notes:cleanNotes(v)}:{t:((v&&v.t)||[]).map(t=>({id:t.id,n:t.n,x:t.x,y:t.y,c:(t.c||[]).map(c=>[c[0],c[1],c[2]]),...(t.lk?{lk:1}:{}),...(t.red?{red:1}:{}),...(t.redn?{redn:1}:{}),...(t.del?{del:1}:{})})),notes:cleanNotes(v)};
 const isNote=n=>!!n&&n.k==='note';
 const NOTE_COLORS={y:'Amarilla',b:'Azul',g:'Verde',p:'Rosa'};
 // Parte el texto de una nota en líneas que caben en su ancho
@@ -257,6 +257,89 @@ function carryNotes(src,dst,tables){if(typeof Settings!=='undefined'&&Settings.g
       for(const [x,yy] of [[b[2]+50,b[1]],[b[0],b[3]+40],[b[0]-c.w-50,b[1]],[b[0],b[1]-c.h-40]])if(free(x,yy)){c.x=Math.round(x);c.y=Math.round(yy);placed=true;break;}}
     dst.notes.push(c);boxes.push([c.x,c.y,c.x+c.w,c.y+c.h]);if(!placed)y+=c.h+24;});
   return add.length;}
+/* ---------- El rojo de «Corrección» pasa a su equivalente al pasar de un diagrama a otro ----------
+   E-R → tablas: entidad roja → su tabla; atributo rojo → su columna (multivaluado: su tabla); relación roja → su tabla (N:M)
+   o sus columnas FK (1:N, 1:1); cardinalidad cambiada (línea roja) → las FK de esa relación; jerarquía roja → la FK de los subtipos.
+   Tablas → E-R: tabla roja → su entidad (o la relación, si es una tabla N:M); columna roja → su atributo, o si es FK, la relación.
+   Tablas ⇄ tablas: por nombre de tabla y columna. Boceto ⇄ E-R: entidades, atributos y relaciones por nombre.
+   Solo añade rojo, nunca lo quita. */
+/* Copia de un diagrama sin lo marcado en rojo («Corrección · Borrar»: lo que sobra). Es lo que se usa al pasar a otro diagrama,
+   al generar el SQL y al exportar a ERDPlus: lo rojo no pasa. Con clean=true también se quitan las marcas azules (se pasa limpio).
+   E-R: fuera los elementos rojos, sus atributos, sus líneas y las relaciones que se quedan con menos de dos patas.
+   Tablas: fuera las tablas rojas, las columnas rojas y las claves ajenas que apuntaban a una tabla quitada. */
+function stripDel(m,mode,clean){const c=JSON.parse(JSON.stringify(m||{}));
+  if(mode==='er'||mode==='bo'){c.nodes=c.nodes||[];c.links=c.links||[];c.nodes.forEach(n=>{n.f=n.f||{};});const X=erIdx(c);
+    const gone=new Set(c.nodes.filter(n=>n.f.del).map(n=>n.id));
+    c.links.forEach(l=>{if(!l.del)return;const a=X.N[l.a],b=X.N[l.b];if(a&&b&&isAtt(a)&&!isAtt(b))gone.add(a.id);else if(a&&b&&isAtt(b)&&!isAtt(a))gone.add(b.id);});
+    const kids=o=>{try{X.attrsOf(o).forEach(a=>{if(!gone.has(a.id)){gone.add(a.id);kids(a);}});}catch(e){}};
+    [...gone].forEach(id=>{const n=X.N[id];if(n)kids(n);});
+    c.nodes.filter(isRel).forEach(r=>{if(gone.has(r.id))return;let legs=[];try{legs=X.ends(r);}catch(e){}const left=legs.filter(x=>!gone.has(x.e.id)&&!x.l.del);if(legs.length>=2&&left.length<2){gone.add(r.id);kids(r);}});
+    c.nodes=c.nodes.filter(n=>!gone.has(n.id));c.links=c.links.filter(l=>!l.del&&!gone.has(l.a)&&!gone.has(l.b));
+    c.nodes.forEach(n=>{if(Array.isArray(n.f.delat)&&n.f.delat.length&&Array.isArray(n.f.at)){const d=new Set(n.f.delat.map(lc));n.f.at=n.f.at.filter(a=>!d.has(lc(atNm(a))));}
+      delete n.f.del;delete n.f.delat;if(clean){delete n.f.red;delete n.f.redat;}});
+    c.links.forEach(l=>{if(clean)delete l.red;});
+    (c.notes||[]).forEach(n=>{if(Array.isArray(n.to))n.to=n.to.filter(id=>!gone.has(id));});
+    return c;}
+  const goneT=new Set((c.t||[]).filter(t=>t.del).map(t=>lc(t.n)));c.t=(c.t||[]).filter(t=>!t.del);
+  c.t.forEach(t=>{t.c=(t.c||[]).filter(col=>{const f=parseF(col[2]);return !f.del&&!(f.fk&&goneT.has(lc(f.fk)));}).map(col=>{const f=parseF(col[2]);delete f.del;if(clean)delete f.red;return [col[0],col[1],joinF(f)];});
+    delete t.del;if(clean){delete t.red;delete t.redn;}});
+  return c;}
+function carryRed(p,from,to){
+  const S=p[from],D=p[to];if(!S||!D||from===to)return 0;const T=m=>m==='rel'||m==='ded',E=m=>m==='er'||m==='bo';let n=0;
+  const colRed=c=>parseF(c[2]).red,setCol=c=>{const f=parseF(c[2]);if(!f.red){f.red=1;c[2]=joinF(f);n++;}};
+  const tBy=m=>{const o={};(m.t||[]).forEach(t=>{const k=lc(t.n);if(!o[k])o[k]=t;});return o;};
+  // ---- lo rojo del origen, con nombres
+  const R={ent:new Set(),attr:[],rel:[],relFk:[],isa:[]};
+  if(E(from)){const X=erIdx(S);const ends=r=>{try{return X.ends(r).map(x=>x.e.n);}catch(e){return [];}};
+    (S.nodes||[]).forEach(n=>{const f=n.f||{};
+      if(isEnt(n)){if(f.red)R.ent.add(lc(n.n));(f.redat||[]).forEach(a=>R.attr.push({o:n.n,a,parts:[]}));}
+      else if(isRel(n)){const es=from==='bo'?[]:ends(n);if(f.red)R.rel.push({n:n.n,ends:es,hub:n.id});(f.redat||[]).forEach(a=>R.attr.push({o:n.n,a,parts:[],rel:es}));}
+      else if(isAtt(n)&&f.red){let o=X.ownerOf(n),chain=[];while(o&&isAtt(o)){chain.push(o);o=X.ownerOf(o);}const parts=f.c?X.attrsOf(n).map(x=>x.n):[];
+        R.attr.push({o:o?o.n:'',a:n.n,parts,multi:!!f.m,rel:o&&isRel(o)?ends(o):null});}
+      else if(isIsa(n)){const sup=X.superOf(n),subs=X.subsOf(n);const lk=X.linksOf(n.id).filter(l=>l.red);
+        if(sup&&(f.red||lk.length))subs.forEach(s=>{if(f.red||lk.some(l=>l.a===s.id||l.b===s.id))R.isa.push({sub:s.n,sup:sup.n});});}});
+    (S.links||[]).forEach(l=>{if(!l.red)return;const a=X.N[l.a],b=X.N[l.b];if(!a||!b)return;
+      if(isRel(a)&&isEnt(b))R.relFk.push({n:a.n,ends:ends(a),e:b.n});else if(isRel(b)&&isEnt(a))R.relFk.push({n:b.n,ends:ends(b),e:a.n});
+      else if(isEnt(a)&&isEnt(b))R.rel.push({n:'',ends:[a.n,b.n],bo:l});});
+    if(from==='bo')(S.nodes||[]).filter(isRel).forEach(h=>{const es=(S.links||[]).filter(l=>l.a===h.id||l.b===h.id).map(l=>X.N[l.a===h.id?l.b:l.a]).filter(x=>x&&isEnt(x)).map(x=>x.n);
+      R.rel.forEach(r=>{if(r.hub===h.id)r.ends=es;});R.attr.forEach(a=>{if(a.o===h.n&&!a.rel)a.rel=es;});});}
+  else{(S.t||[]).forEach(t=>{if(t.red||t.redn)R.ent.add(lc(t.n));t.c.forEach(c=>{if(colRed(c)||t.red){const f=parseF(c[2]);R.attr.push({o:t.n,a:c[0],fk:f.fk||null,whole:!!t.red});}});});}
+  // ---- al destino
+  if(T(to)){const by=tBy(D),tabs=D.t||[];
+    const fkTo=(t,P)=>t.c.filter(c=>lc(parseF(c[2]).fk||'')===lc(P));
+    if(T(from)){(S.t||[]).forEach(s=>{const t=by[lc(s.n)];if(!t)return;if(s.red&&!t.red){t.red=1;n++;}if(s.redn&&!t.redn&&!t.red){t.redn=1;n++;}
+        const oc={};s.c.forEach(c=>oc[lc(c[0])]=c);t.c.forEach(c=>{const q=oc[lc(c[0])];if(q&&colRed(q))setCol(c);});});return n;}
+    R.ent.forEach(k=>{const t=by[k];if(t&&!t.red){t.red=1;n++;}});
+    const relTab=r=>{const es=(r.ends||[]).map(lc);let t=r.n&&by[lc(r.n)];if(t)return t;
+      if(es.length>=2)t=tabs.find(t=>es.every(e=>fkTo(t,e).length)&&!es.includes(lc(t.n)));return t||null;};
+    const fkCols=(r,only)=>{const es=[...new Set((r.ends||[]).map(lc))];if(es.length===1)return fkTo(by[es[0]]||{c:[]},es[0]);
+      const out=[];es.forEach(a=>{const t=by[a];if(!t)return;es.forEach(b=>{if(b!==a&&(!only||lc(only)===b||lc(only)===a))out.push(...fkTo(t,b));});});return out;};
+    R.rel.forEach(r=>{const t=relTab(r);if(t){if(!t.red){t.red=1;n++;}return;}fkCols(r).forEach(setCol);});
+    R.relFk.forEach(r=>{const t=relTab(r);if(t){fkTo(t,r.e).forEach(setCol);return;}fkCols(r,r.e).forEach(setCol);});
+    R.isa.forEach(x=>{const t=by[lc(x.sub)];if(t)fkTo(t,x.sup).forEach(setCol);});
+    R.attr.forEach(x=>{const names=[x.a,...x.parts].map(lc);let hit=false;
+      const look=t=>{if(!t)return;t.c.forEach(c=>{if(names.includes(lc(c[0]))){setCol(c);hit=true;}});};
+      if(x.rel){const t=relTab({n:x.o,ends:x.rel});look(t);if(!hit)(x.rel||[]).forEach(e=>look(by[lc(e)]));}else look(by[lc(x.o)]);
+      if(!hit||x.multi){const t=tabs.find(t=>t!==by[lc(x.o)]&&lc(t.n).includes(lc(x.o))&&t.c.some(c=>names.includes(lc(c[0]))));if(t&&!t.red){t.red=1;n++;}}});
+    return n;}
+  // destino E-R o boceto
+  const X=erIdx(D),ents={},rels=[];(D.nodes||[]).forEach(e=>{if(isEnt(e))ents[lc(e.n)]=e;else if(isRel(e))rels.push(e);});
+  const mark=e=>{if(e&&e.f&&!e.f.red){e.f.red=1;n++;}};
+  const endsOf=r=>{try{return X.ends(r).map(x=>lc(x.e.n));}catch(e){return [];}};
+  const relOf=(name,es)=>{es=(es||[]).map(lc);return rels.find(r=>name&&lc(r.n)===lc(name))||(es.length>=2?rels.find(r=>{const re=endsOf(r);return es.every(e=>re.includes(e))&&re.length===es.length;}):null)||null;};
+  const boLink=(a,b)=>(D.links||[]).find(l=>{const x=X.N[l.a],y=X.N[l.b];return x&&y&&isEnt(x)&&isEnt(y)&&[lc(x.n),lc(y.n)].sort().join('|')===[lc(a),lc(b)].sort().join('|');});
+  const attrOf=(o,a)=>{const own=ents[lc(o)]||rels.find(r=>lc(r.n)===lc(o));if(!own)return null;const st=[...X.attrsOf(own)];while(st.length){const x=st.pop();if(lc(x.n)===lc(a))return x;st.push(...X.attrsOf(x));}return null;};
+  R.ent.forEach(k=>{const e=ents[k];if(e){mark(e);return;}if(T(from)){const s=(S.t||[]).find(t=>lc(t.n)===k);const fks=s?[...new Set(s.c.map(c=>parseF(c[2]).fk).filter(Boolean))]:[];const r=relOf(s&&s.n,fks);if(r)mark(r);}});
+  if(T(from))R.attr.forEach(x=>{if(x.whole&&!ents[lc(x.o)])return;const at=attrOf(x.o,x.a);if(at){mark(at);return;}
+    if(x.fk){const r=relOf(null,[x.o,x.fk]);if(r)mark(r);else if(to==='bo'){const l=boLink(x.o,x.fk);if(l&&!l.red){l.red=1;n++;}}}
+    else if(to==='bo'){const e=ents[lc(x.o)];if(e&&(e.f.at||[]).some(a=>lc(atNm(a))===lc(x.a))){const r=new Set(e.f.redat||[]);const nm=atNm((e.f.at||[]).find(a=>lc(atNm(a))===lc(x.a)));if(!r.has(nm)){r.add(nm);e.f.redat=[...r];n++;}}}
+    else{const s=(S.t||[]).find(t=>lc(t.n)===lc(x.o));const fks=s?[...new Set(s.c.map(c=>parseF(c[2]).fk).filter(Boolean))]:[];if(!ents[lc(x.o)]){const r=relOf(x.o,fks);if(r)mark(r);}}});
+  else{ // boceto ⇄ E-R
+    R.attr.forEach(x=>{if(to==='bo'){const e=ents[lc(x.o)]||(D.nodes||[]).find(h=>isRel(h)&&lc(h.n)===lc(x.o));if(!e)return;const hit=(e.f.at||[]).find(a=>lc(atNm(a))===lc(x.a));if(hit){const r=new Set(e.f.redat||[]),nm=atNm(hit);if(!r.has(nm)){r.add(nm);e.f.redat=[...r];n++;}}}
+      else{const at=attrOf(x.o,x.a)||(x.rel?(()=>{const r=relOf(null,x.rel);return r?X.attrsOf(r).find(a=>lc(a.n)===lc(x.a)):null;})():null);if(at)mark(at);}});
+    [...R.rel,...R.relFk].forEach(r=>{if(to==='bo'){const es=r.ends||[];if(es.length===2){const l=boLink(es[0],es[1]);if(l&&!l.red){l.red=1;n++;}}else{const h=(D.nodes||[]).find(h=>isRel(h)&&lc(h.n)===lc(r.n));if(h)mark(h);}}
+      else mark(relOf(r.n,r.ends));});}
+  return n;}
 function tableSize(t){const tmp={W,H,t:[{n:t.n,x:0,y:0,c:t.c}]};prepTables(tmp);return {w:tmp.t[0].w,h:tmp.t[0].h};}
 function layoutTables(tables,X){
   const main=tables.filter(t=>t._src),extra=tables.filter(t=>!t._src);
@@ -445,37 +528,62 @@ class Editor{
   // f.redat con los atributos). Solo se ve: el SQL, ERDPlus y la comparación lo ignoran. Se compara con el diagrama de antes de cada
   // cambio (this._base, se guarda en snap). Si una herramienta vuelve a crear el diagrama (pasar del E-R al relacional…), lo que ya
   // estaba en rojo sigue en rojo aunque el elemento sea nuevo (se busca por nombre).
+  // Paso entre diagramas: se apunta de dónde a dónde; al guardar el cambio (App.touch) se pasa el rojo. Caduca a los 2 minutos (por si se cancela).
+  // Al pasar a otro diagrama: si el de origen tiene marcas de corrección, se pregunta si pasarlas. Lo rojo (sobra) nunca pasa.
+  corHasIn(mode){const m=this.p&&this.p[mode];if(!m)return false;if(mode==='er'||mode==='bo')return (m.nodes||[]).some(n=>n.f&&(n.f.red||n.f.del||(n.f.redat||[]).length||(n.f.delat||[]).length))||(m.links||[]).some(l=>l.red||l.del);
+    return (m.t||[]).some(t=>t.red||t.redn||t.del||t.c.some(c=>{const f=parseF(c[2]);return f.red||f.del;}));}
+  convAsk(from,to,fn){const go=colors=>{this._clean=!colors;try{if(colors)this.carryArm(from,to);else this._carry=null;fn();}finally{this._clean=false;}};
+    if(!this.corHasIn(from)){go(true);return;}
+    this.app._cvCb=go;this.app.modal(`<h3>Tiene marcas de corrección</h3><p>Lo marcado en <b class="corlab del">rojo</b> (sobra) no se pasa. ¿Y lo <b class="corlab add">azul</b> (lo que faltaba)?</p><div class="dupopts"><button class="dupo" data-m="cv-col"><b>Pasar con los colores</b><small>Lo azul sigue en azul en el otro diagrama, para ver qué te faltaba.</small></button><button class="dupo" data-m="cv-clean"><b>Pasar limpio</b><small>Todo pasa normal, sin colores: la versión corregida.</small></button></div><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button></div>`);}
+  carryArm(from,to){const p=this.p;this._carry={from,to,p,t:Date.now(),before:JSON.stringify(cleanModel(p[to]||{},to))};}
+  carryNow(p){const c=this._carry;if(!c||c.p!==p)return;if(Date.now()-c.t>120000){this._carry=null;return;}if(!p[c.to]||JSON.stringify(cleanModel(p[c.to],c.to))===c.before)return; // aún no se ha pasado nada
+    this._carry=null;let k=0;try{k=carryRed(p,c.from,c.to);}catch(e){console.warn('carryRed',e);}if(k&&this.p===p&&this.mode===c.to&&this.cv){this.setBase();this.render();}}
   setBase(){try{this._base=this.p&&this.m?{mode:this.mode,m:JSON.parse(JSON.stringify(this.plainM()))}:null;}catch(e){this._base=null;}}
+  /* Dos correcciones. «Añadir» (azul, marca red): lo que faltaba; lo que añades o cambias con el modo activado sale en azul y pasa a los
+     otros diagramas en azul. «Borrar» (rojo y tachado, marca del): lo que sobra; con el modo activado, Suprimir no borra: lo marca, y al
+     pasar a otro diagrama, al generar el SQL y al exportar a ERDPlus, desaparece (stripDel). */
+  corKinds(o,l){if(l)return {red:!!l.red,del:!!l.del};if(o&&Array.isArray(o.c))return {red:!!o.red,del:!!o.del};if(o&&o.f&&!isNote(o))return {red:!!o.f.red,del:!!o.f.del};return null;}
   corInsp(){if(this.ro||(this.p&&this.p.act))return '';const one=this.single(),l=!one&&this.selLink&&this.m.links?this.m.links.find(x=>x.id===this.selLink):null;
-    let red=null;if(l)red=!!l.red;else if(one&&Array.isArray(one.c))red=!!one.red;else if(one&&one.f&&!isNote(one))red=!!one.f.red;
-    const part=one&&((Array.isArray(one.c)&&(one.redn||one.c.some(c=>parseF(c[2]).red)))||(one.f&&(one.f.redat||[]).length));
-    if(red===null||(!this.cor&&!red&&!part))return '';
-    return `<div class="in-sub">Corrección</div><label class="chk"><input type="checkbox" data-corset${red?' checked':''}> En rojo${l?' (esta línea)':one&&Array.isArray(one.c)?' (toda la tabla)':''}</label>${part&&!red?`<p class="in-p">Tiene ${Array.isArray(one.c)?'columnas':'atributos'} en rojo.</p><button class="ebtn" data-act="cor-off1"><span>Quitar el rojo</span></button>`:''}`;}
-  corPill(){if(!this.cv)return;const on=!!this.cor&&!this.ro;this.cv.classList.toggle('cor-on',on);let p=this.cv.querySelector('.corpill');
-    if(on&&!p){p=document.createElement('div');p.className='corpill';p.textContent='Corrección: lo nuevo sale en rojo';this.cv.appendChild(p);}else if(!on&&p)p.remove();}
-  corHas(){const m=this.m;if(!m)return false;if(this.isER)return m.nodes.some(n=>n.f&&(n.f.red||(n.f.redat||[]).length))||m.links.some(l=>l.red);
-    return m.t.some(t=>t.red||t.redn||t.c.some(c=>parseF(c[2]).red));}
-  corClear(){if(!this.corHas()){toast('No hay nada en rojo en este diagrama.');return;}this.snap();const m=this.m;
-    if(this.isER){m.nodes.forEach(n=>{if(n.f){delete n.f.red;delete n.f.redat;}});m.links.forEach(l=>delete l.red);}
-    else m.t.forEach(t=>{delete t.red;delete t.redn;t.c.forEach(c=>{const f=parseF(c[2]);if(f.red){delete f.red;c[2]=joinF(f);}});});
-    this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();toast('Quitado el rojo de este diagrama. Ctrl+Z lo devuelve.');}
-  corSet(on){const one=this.single(),l=this.selLink&&this.m.links?this.m.links.find(x=>x.id===this.selLink):null;this.snap();
-    if(l){if(on)l.red=1;else delete l.red;}else if(one&&Array.isArray(one.c)){if(on){one.red=1;}else{delete one.red;delete one.redn;one.c.forEach(c=>{const f=parseF(c[2]);if(f.red){delete f.red;c[2]=joinF(f);}});}}
-    else if(one&&one.f){if(on)one.f.red=1;else{delete one.f.red;delete one.f.redat;}}
-    this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();}
-  corCol(k,on){const t=this.single();if(!t||!Array.isArray(t.c)||!t.c[k])return;this.snap();const f=parseF(t.c[k][2]);if(on)f.red=1;else delete f.red;t.c[k][2]=joinF(f);
-    this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();}
-  corMark(){const b=this._base;if(this._noCor||!b||b.mode!==this.mode||!this.p)return;const on=!!this.cor&&!this.ro,m=this.m,o=b.m;if(!m||!o)return;
+    const k=this.corKinds(one,l);if(!k)return '';const tab=one&&Array.isArray(one.c);
+    const part=one&&((tab&&(one.redn||one.c.some(c=>{const f=parseF(c[2]);return f.red||f.del;})))||(one.f&&((one.f.redat||[]).length||(one.f.delat||[]).length)));
+    if(!this.cor&&!k.red&&!k.del&&!part)return '';const what=l?' (esta línea)':tab?' (toda la tabla)':'';
+    return `<div class="in-sub">Corrección</div><label class="chk"><input type="checkbox" data-corset="red"${k.red?' checked':''}> <span class="corlab add">Falta</span> (azul)${what}</label><label class="chk"><input type="checkbox" data-corset="del"${k.del?' checked':''}> <span class="corlab del">Sobra</span> (rojo: al pasarlo desaparece)${what}</label>${part&&!k.red&&!k.del?`<p class="in-p">Tiene ${tab?'columnas':'atributos'} marcados.</p><button class="ebtn" data-act="cor-off1"><span>Quitar las marcas</span></button>`:''}`;}
+  corPill(){if(!this.cv)return;const on=!!this.cor&&!this.ro;this.cv.classList.toggle('cor-on',on);this.cv.classList.toggle('cor-del',on&&this.cor==='del');let p=this.cv.querySelector('.corpill');
+    if(on&&!p){p=document.createElement('div');this.cv.appendChild(p);}else if(!on&&p)p.remove();
+    if(on){p.className='corpill'+(this.cor==='del'?' del':'');p.textContent=this.cor==='del'?'Corrección · Borrar: Supr marca en rojo lo que sobra':'Corrección · Añadir: lo nuevo sale en azul';}}
+  corHas(){const m=this.m;if(!m)return false;if(this.isER)return m.nodes.some(n=>n.f&&(n.f.red||n.f.del||(n.f.redat||[]).length||(n.f.delat||[]).length))||m.links.some(l=>l.red||l.del);
+    return m.t.some(t=>t.red||t.redn||t.del||t.c.some(c=>{const f=parseF(c[2]);return f.red||f.del;}));}
+  corWipe(o){if(!o)return;if(Array.isArray(o.c)){delete o.red;delete o.redn;delete o.del;o.c.forEach(c=>{const f=parseF(c[2]);if(f.red||f.del){delete f.red;delete f.del;c[2]=joinF(f);}});}
+    else if(o.f){delete o.f.red;delete o.f.redat;delete o.f.del;delete o.f.delat;}else{delete o.red;delete o.del;}}
+  corDone(){this._noCor=1;this.save();this._noCor=0;this.setBase();this.renderTools();this.render();this.renderInsp();}
+  corClear(){if(!this.corHas()){toast('No hay marcas de corrección en este diagrama.');return;}this.snap();const m=this.m;
+    if(this.isER){m.nodes.forEach(n=>this.corWipe(n));m.links.forEach(l=>this.corWipe(l));}else m.t.forEach(t=>this.corWipe(t));
+    this.corDone();toast('Quitadas las marcas de corrección de este diagrama. Ctrl+Z las devuelve.');}
+  corSet(kind,on){const one=this.single(),l=!one&&this.selLink&&this.m.links?this.m.links.find(x=>x.id===this.selLink):null;if(!one&&!l)return;this.snap();
+    const o=l||one,box=l?l:Array.isArray(one.c)?one:one.f,other=kind==='red'?'del':'red';
+    if(kind==='off')this.corWipe(o);else if(on){box[kind]=1;delete box[other];}else{delete box[kind];if(kind==='red'&&Array.isArray(one&&one.c))delete one.redn;}
+    this.corDone();}
+  corCol(k,kind,on){const t=this.single();if(!t||!Array.isArray(t.c)||!t.c[k])return;this.snap();const f=parseF(t.c[k][2]);if(on){f[kind]=1;delete f[kind==='red'?'del':'red'];}else delete f[kind];t.c[k][2]=joinF(f);this.corDone();}
+  // «Borrar»: Supr marca (o desmarca) en rojo lo seleccionado en vez de borrarlo
+  corDelSel(){if(!this.selIds.size&&!this.selLink)return;this.snap();const ids=[...this.selIds];let n=0;
+    if(this.isER){const els=ids.map(id=>this.m.nodes.find(x=>x.id===id)).filter(Boolean),l=!els.length&&this.selLink?this.m.links.find(x=>x.id===this.selLink):null;
+      if(l){if(l.del)delete l.del;else{l.del=1;delete l.red;}n=1;}
+      else{const on=!els.every(e=>e.f&&e.f.del);els.forEach(e=>{e.f=e.f||{};if(on){e.f.del=1;delete e.f.red;}else delete e.f.del;n++;});}}
+    else{const ts=this.m.t.filter(t=>this.selIds.has(t.id));
+      if(ts.length){const on=!ts.every(t=>t.del);ts.forEach(t=>{if(on){t.del=1;delete t.red;}else delete t.del;n++;});}
+      else if(this.selLink){const s=this.fkSel&&this.fkSel();if(s&&s.cols){const on=!s.cols.every(c=>parseF(c[2]).del);s.cols.forEach(c=>{const f=parseF(c[2]);if(on){f.del=1;delete f.red;}else delete f.del;c[2]=joinF(f);n++;});}}}
+    if(n)this.corDone();}
+  corMark(){const b=this._base;if(this._noCor||!b||b.mode!==this.mode||!this.p)return;const on=this.cor==='add'&&!this.ro,m=this.m,o=b.m;if(!m||!o)return;
     if(this.isER){
       const keys=mm=>{const X=erIdx(mm),K={};const kn=n=>{if(!n)return '';if(K[n.id]!==undefined)return K[n.id];K[n.id]='?'+n.id;let k='?'+n.id;
           try{if(isEnt(n))k='E:'+lc(n.n);else if(isRel(n))k='R:'+lc(n.n)+':'+X.ends(n).map(x=>lc(x.e.n)).sort().join(',');
             else if(isAtt(n))k='A:'+kn(X.ownerOf(n))+':'+lc(n.n);else if(isIsa(n)){const s=X.superOf(n);k='I:'+(s?lc(s.n):n.id);}}catch(e){}
           return K[n.id]=k;};(mm.nodes||[]).forEach(kn);return K;};
       const oK=keys(o),nK=keys(m),oId=new Map(o.nodes.map(n=>[n.id,n])),oBy=new Map();o.nodes.forEach(n=>{if(!oBy.has(oK[n.id]))oBy.set(oK[n.id],n);});
-      const strip=f=>{const g={...(f||{})};delete g.red;delete g.redat;delete g.supMan;return g;},sig=(n,noAt)=>{const g=strip(n.f);if(noAt)delete g.at;return JSON.stringify([n.k,n.n,g]);};
+      const strip=f=>{const g={...(f||{})};delete g.red;delete g.redat;delete g.del;delete g.delat;delete g.supMan;return g;},sig=(n,noAt)=>{const g=strip(n.f);if(noAt)delete g.at;return JSON.stringify([n.k,n.n,g]);};
       m.nodes.forEach(n=>{n.f=n.f||{};let p=oId.get(n.id),byName=false;if(!p){p=oBy.get(nK[n.id]);byName=!!p;}
         if(!p){if(on)n.f.red=1;return;}const pf=p.f||{};
-        if(byName){if(pf.red)n.f.red=1;if(pf.redat)n.f.redat=[...new Set([...(n.f.redat||[]),...pf.redat])];}
+        if(byName){if(pf.red)n.f.red=1;if(pf.del)n.f.del=1;if(pf.redat)n.f.redat=[...new Set([...(n.f.redat||[]),...pf.redat])];if(pf.delat)n.f.delat=[...new Set([...(n.f.delat||[]),...pf.delat])];}
         if(!on||sig(p)===sig(n))return;
         if(this.isBo&&isEnt(n)&&sig(p,1)===sig(n,1)){ // en el boceto solo cambian sus atributos: se marcan esos, no la entidad entera
           const a0=new Map((pf.at||[]).map(a=>[lc(atNm(a)),JSON.stringify(a)])),r=new Set(n.f.redat||[]),names=new Set((n.f.at||[]).map(atNm));
@@ -484,19 +592,19 @@ class Editor{
       const lk=(l,K)=>[K[l.a]||l.a,K[l.b]||l.b].sort().join('|'),ls=l=>JSON.stringify([l.c||null,l.mn??null,l.mx??null,!!l.sup,l.ea||null,l.eb||null,l.at||null,l.n||null]);
       const oL=new Map(o.links.map(l=>[l.id,l])),oLK=new Map();o.links.forEach(l=>{const k=lk(l,oK);if(!oLK.has(k))oLK.set(k,l);});
       m.links.forEach(l=>{let p=oL.get(l.id),byName=false;if(!p){p=oLK.get(lk(l,nK));byName=!!p;}
-        if(!p){if(on)l.red=1;return;}if(byName&&p.red)l.red=1;
+        if(!p){if(on)l.red=1;return;}if(byName&&p.red)l.red=1;if(byName&&p.del)l.del=1;
         if(on&&(ls(p)!==ls(l)||(!byName&&(p.a!==l.a||p.b!==l.b))))l.red=1;});
       return;}
     const oT=new Map(o.t.map(t=>[t.id,t])),oTN=new Map();o.t.forEach(t=>{if(!oTN.has(lc(t.n)))oTN.set(lc(t.n),t);});
-    const fs=c=>{const f=parseF(c[2]);delete f.red;return String(c[1]||'').trim().toUpperCase()+'|'+joinF(f);};
+    const fs=c=>{const f=parseF(c[2]);delete f.red;delete f.del;return String(c[1]||'').trim().toUpperCase()+'|'+joinF(f);};
     m.t.forEach(t=>{let p=oT.get(t.id),byName=false;if(!p){p=oTN.get(lc(t.n));byName=!!p;}
       if(!p){if(on)t.red=1;return;}
-      if(byName){if(p.red)t.red=1;if(p.redn)t.redn=1;}
+      if(byName){if(p.red)t.red=1;if(p.redn)t.redn=1;if(p.del)t.del=1;}
       if(on&&!t.red&&String(p.n).trim()!==String(t.n).trim())t.redn=1;
       const oc=new Map((p.c||[]).map(c=>[lc(String(c[0]).trim()),c]));
       t.c.forEach(c=>{const q=oc.get(lc(String(c[0]).trim())),f=parseF(c[2]);let red=!!f.red;
-        if(!q){if(on&&String(c[0]).trim())red=true;}else{if(byName&&parseF(q[2]).red)red=true;if(on&&fs(q)!==fs(c))red=true;}
-        if(red&&!f.red){f.red=1;c[2]=joinF(f);}});});}
+        if(!q){if(on&&String(c[0]).trim())red=true;}else{if(byName&&parseF(q[2]).red)red=true;if(on&&fs(q)!==fs(c))red=true;if(byName&&parseF(q[2]).del&&!f.del){f.del=1;c[2]=joinF(f);}}
+        if(red&&!f.red&&!f.del){f.red=1;c[2]=joinF(f);}});});}
   snap(){const data=JSON.stringify(this.plainM());this._base={mode:this.mode,m:JSON.parse(data)};this.hist.push({mode:this.mode,data});if(this.hist.length>100)this.hist.shift();this.redo=this.redo.filter(h=>h.mode!==this.mode);}
   restore(stackFrom,stackTo){for(let k=stackFrom.length-1;k>=0;k--){if(stackFrom[k].mode===this.mode){const h=stackFrom.splice(k,1)[0];stackTo.push({mode:this.mode,data:JSON.stringify(this.plainM())});this.p[this.mode]=JSON.parse(h.data);this.selIds=new Set();this.selLink=null;this.pend=null;this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();return true;}}return false;}
   undo(){if(!this.restore(this.hist,this.redo))toast('No hay nada que deshacer.');}
@@ -513,7 +621,7 @@ class Editor{
     else if(this.isER) h+=B('ent','Entidad','tool','ent','Pulsa para añadir una entidad, o arrástrala hasta donde la quieras')+B('rel','Relación','tool','rel','Pulsa para añadir una relación, o arrástrala hasta donde la quieras')+B('attr','Atributo','tool','attr','Pulsa para añadir un atributo a lo seleccionado, o arrástralo encima de una entidad')+B('connect','Unir','tool','link','Une dos elementos (también: Mayús + clic)',this.connect)+(true?B('isa','Jerarquía','tool','isa','Generalización / especialización (ISA): pulsa con el supertipo seleccionado, o arrastra el triángulo encima de él'):'')+B('note','Nota','tool','note','Pulsa para añadir una nota, o arrástrala hasta donde la quieras')+'</div><div class="tgroup">'+B('distribute','Distribuir','','dist','Coloca entidades, relaciones y atributos para que se vean bien')+(act?'':B('easy','Modo fácil','toggle','easy','Activado: al pasar el E-R al relacional (y de ahí al DED) también se pasan las relaciones: claves ajenas y tablas N:M',this.easy))+ERDP+CH(CB('er2bo','Actualizar el boceto','Añade al boceto las entidades, atributos y líneas del E-R que le falten (no borra nada)'),CB('er2rel','Pasar al relacional','Va al relacional y crea las tablas a partir de este E-R',1));
     else h+=B('table','Tabla','tool','table','Pulsa para añadir una tabla, o arrástrala hasta donde la quieras')+B('relate','Relacionar','tool','relate','Relaciona dos tablas (también: Mayús + clic)',this.connect)+B('note','Nota','tool','note','Pulsa para añadir una nota, o arrástrala hasta donde la quieras')+'</div><div class="tgroup">'+B('distribute','Distribuir','','dist','Ordena las tablas: arriba las que no dependen de nadie y debajo las que les apuntan con su clave ajena')+'</div><div class="tgroup">'+B('fromer','Traer de mi E-R','','fromer','Crea aquí las tablas a partir del E-R')+(this.mode==='ded'?B('copyrel','Traer mi relacional','','copy','Copia aquí las tablas del relacional'):'')+B('easy','Modo fácil','toggle','easy','Activado: al pasar desde el E-R también se pasan las relaciones (claves ajenas y tablas N:M)',this.easy)+(this.mode==='rel'?ERDP+CH(CB('rel2er','Actualizar el E-R','Crea en el E-R las entidades, atributos y relaciones que falten a partir de estas tablas'),CB('rel2ded','Pasar al DED','Va al DED y copia allí estas tablas',1)):ERDP+CH(CB('ded2rel','Actualizar el relacional','Copia estas tablas (con sus claves ajenas) al relacional'),CB('ded2sql','Pasar al SQL','Va al SQL y genera el script a partir de este DED',1)));
     const dfo=this.app&&this.app.diff&&this.app.diff.p===this.p;
-    if(!act)h+=`</div><div class="tgroup" role="group" aria-label="Corrección">${B('cor','Corrección','corbtn','','Para corregir: lo que añadas o cambies sale en rojo (solo se ve así; el SQL y ERDPlus se exportan normal)',!!this.cor)}${this.cor||this.corHas()?B('cor-clear','Quitar el rojo','','','Quita el rojo de todo este diagrama'):''}`;
+    if(!act)h+=`</div><div class="tgroup" role="group" aria-label="Corrección"><span class="tlab">Corrección</span>${B('cor-add','Añadir','corbtn add','','Lo que añadas o cambies sale en azul: lo que faltaba. Pasa a los otros diagramas',this.cor==='add')}${B('cor-del','Borrar','corbtn del','','Supr marca en rojo lo que sobra (no lo borra). Al pasarlo a otro diagrama, al SQL o a ERDPlus, desaparece',this.cor==='del')}${this.cor||this.corHas()?B('cor-clear','Quitar marcas','','','Quita las marcas azules y rojas de este diagrama'):''}`;
     h+=`</div><div class="tgroup">${B('clear','Vaciar '+VIEWS[this.mode],'danger','clear','Borra todo este diagrama')}</div><span class="tspace"></span>${B('find','Buscar','','find','Buscar en el diagrama (Ctrl+F)')}${dfo?`<button class="ebtn dfchip" data-act="cleardiff" title="Verde: solo en el tuyo · ámbar: distinto. Pulsa para quitar las marcas.">Comparando con «${esc(this.app.diff.with)}» ✕</button>`:''}${B('toggleenun',this.sideName(),'','enun','Mostrar u ocultar el panel de al lado (enunciado u otro diagrama)',this.showEnun)}`;
     if(this.ro)h=`<div class="tgroup"><span class="tnote rotag">${GL.lock} Solo lectura${this.p.act&&this.p.act.state==='over'?(this.p.act.online?': se acabó el tiempo del examen':': se acabó el tiempo de la actividad'):this.p.act&&this.p.act.state==='ready'?(this.p.act.online?': espera a que el profesor empiece el examen':': pulsa «Empezar» para comenzar la actividad'):': esta parte no hay que hacerla'}</span></div><span class="tspace"></span>${B('find','Buscar','','find','Buscar en el diagrama (Ctrl+F)')}${B('toggleenun',this.sideName(),'','enun','Mostrar u ocultar el panel de al lado (enunciado u otro diagrama)',this.showEnun)}`;
     this.tools.innerHTML=h;
@@ -570,7 +678,7 @@ class Editor{
   // Filas de atributos dentro de la caja (pata de gallo y UML)
   rowsOf(o,X){X=X||this.X();const nt=this.not,out=[];
     const lab=a=>{let s=(a.f.d?'/':'')+a.n;if(a.f.m)s+=nt==='uml'?' [*]':' {M}';if(a.f.u&&!a.f.k&&!a.f.p)s+=nt==='uml'?' {unique}':' (U)';if(a.f.o)s+=nt==='uml'?' [0..1]':' (O)';return s;};
-    const add=(a,dep)=>{out.push({id:a.id,t:(dep?'  · ':'')+lab(a),k:!!a.f.k,p:!!a.f.p&&!a.f.k,dep,red:!!a.f.red});if(a.f.c)X.attrsOf(a).forEach(x=>add(x,dep+1));};
+    const add=(a,dep)=>{out.push({id:a.id,t:(dep?'  · ':'')+lab(a),k:!!a.f.k,p:!!a.f.p&&!a.f.k,dep,red:!!a.f.red,del:!!a.f.del});if(a.f.c)X.attrsOf(a).forEach(x=>add(x,dep+1));};
     [...X.attrsOf(o)].sort((a,b)=>((b.f.k||b.f.p)?1:0)-((a.f.k||a.f.p)?1:0)).forEach(a=>add(a,0));return out;}
   uniqueName(base,list){const set=new Set(list.map(lc));if(!set.has(lc(base)))return base;let i=2;while(set.has(lc(base+i)))i++;return base+i;}
   placeAttr(owner,nn){
@@ -733,7 +841,7 @@ class Editor{
     if(a==='pin'){Settings.set('pinInsp',!this.pinned);return;}
     if(a==='easy'){Settings.set('easy',!this.easy);toast(this.easy?'Modo fácil activado: también se pasan las relaciones.':'Modo fácil desactivado: solo entidades y atributos.');return;}
     if(a==='ent'||a==='rel'||a==='attr'||a==='note'||a==='isa'){this.create(a);return;}
-    if(a==='bo2er'){this.boToER();return;}
+    if(a==='bo2er'){this.convAsk('bo','er',()=>this.boToER());return;}
     if(a==='addsub'){const i=this.single();if(isIsa(i))this.addSubtype(i);return;}
     if(a==='mkrel'){this.relBetween();return;}
     if(a==='mkjoin'){this.joinTables();return;}
@@ -744,22 +852,24 @@ class Editor{
     if(a==='connect'||a==='relate'){this.connect=!this.connect;this.from=null;this.pend=null;b.setAttribute('aria-pressed',String(this.connect));if(this.connect)toast(this.isER?'Pulsa el primer elemento y luego el segundo.':'Pulsa la primera tabla y luego la segunda.');this.render();this.renderInsp();return;}
     if(a==='table'){this.create('table');return;}
     if(a==='distribute'){this.distribute();return;}
-    if(a==='cor'){this.cor=!this.cor;this.setBase();this.renderTools();this.render();this.renderInsp();toast(this.cor?'Modo corrección: lo que añadas o cambies saldrá en rojo. En el SQL y en ERDPlus se exporta normal.':'Modo corrección desactivado. Lo que ya está en rojo se queda en rojo.');return;}
+    if(a==='cor-add'||a==='cor-del'){const k=a.slice(4);this.cor=this.cor===k?false:k;this.setBase();this.renderTools();this.render();this.renderInsp();
+      toast(this.cor==='add'?'Corrección · Añadir: lo que añadas o cambies saldrá en azul (lo que faltaba). Pasa a los otros diagramas.':this.cor==='del'?'Corrección · Borrar: pulsa Supr sobre lo que sobra y se marca en rojo. Al pasarlo a otro diagrama, al SQL o a ERDPlus, desaparece.':'Corrección desactivada. Las marcas se quedan.');return;}
     if(a==='cor-clear'){this.corClear();return;}
-    if(a==='cor-off1'){this.corSet(false);return;}
+    if(a==='cor-off1'){this.corSet('off');return;}
     if(a==='note-unlink'){const n=this.single();if(n&&isNote(n)&&b.dataset.id)this.noteLink(n.id,b.dataset.id);return;}
-    if(a==='fromer'){this.fromER();return;}
+    if(a==='fromer'){this.convAsk('er',this.mode,()=>this.fromER());return;}
     if(a==='find'){this.openSearch();return;}
-    if(a==='copyrel'){this.copyRel();return;}
-    if(a==='er2bo'){this.erToBo();return;}
-    if(a==='er2rel'){this.chainGo('rel',()=>this.fromER());return;}
-    if(a==='rel2er'){this.relToER();return;}
-    if(a==='rel2ded'){this.chainGo('ded',()=>this.copyRel());return;}
-    if(a==='ded2rel'){this.dedToRel();return;}
+    if(a==='copyrel'){this.convAsk('rel','ded',()=>this.copyRel());return;}
+    if(a==='er2bo'){this.convAsk('er','bo',()=>this.erToBo());return;}
+    if(a==='er2rel'){this.convAsk('er','rel',()=>this.chainGo('rel',()=>this.fromER()));return;}
+    if(a==='rel2er'){this.convAsk('rel','er',()=>this.relToER());return;}
+    if(a==='rel2ded'){this.convAsk('rel','ded',()=>this.chainGo('ded',()=>this.copyRel()));return;}
+    if(a==='ded2rel'){this.convAsk('ded','rel',()=>this.dedToRel());return;}
     if(a==='ded2sql'){const p=this.p,app=this.app;app.go(p,'sql');app.action({dataset:{act:'sql-ded'}});return;}
     if(a==='erdplus'||a==='erdplus-import'){this.app.action({dataset:{act:a}});return;}
     if(a==='clear'){this.app.confirm(`Vaciar ${VIEWS[this.mode]}`,`Se borrará todo lo que hay en el ${VIEWS[this.mode]} de este proyecto. Puedes recuperarlo con Ctrl+Z.`,'Vaciar',()=>{this.snap();this.p[this.mode]=this.isER?{nodes:[],links:[],notes:[]}:{t:[],notes:[]};this.selIds=new Set();this.selLink=null;this.pend=null;this.save();this.render();this.renderInsp();});return;}
     if(a==='addcol'){this.addColumn();return;}
+    if(a==='delcol'&&this.cor==='del'){const t=this.single(),c=t&&t.c[+b.dataset.ci];if(!c)return;const f=parseF(c[2]);this.corCol(+b.dataset.ci,'del',!f.del);return;}
     if(a==='delcol'){const t=this.single();if(!t)return;this.snap();t.c.splice(+b.dataset.ci,1);this.save();this.render();this.renderInsp();return;}
   }
   addColumn(after){const t=this.single();if(!t||this.isER)return;this.snap();const at=after==null?t.c.length:after+1;t.c.splice(at,0,['',this.mode==='ded'?'VARCHAR(45)':'VARCHAR(45)','']);this.save();this.render();this.renderInsp();const ins=this.insp.querySelectorAll('[data-f=cname]');ins[at]?.focus();}
@@ -772,7 +882,7 @@ class Editor{
   }
   focusName(){const n=this.insp.querySelector('[data-f=name],[data-f=tname],[data-f=ntext]');if(n){n.focus();n.select();}}
   single(){if(this.selIds.size!==1)return null;return this.node([...this.selIds][0])||null;}
-  deleteSel(){
+  deleteSel(){if(this.cor==='del'&&!this.ro){this.corDelSel();return;}
     if(!this.selIds.size&&!this.selLink)return;this.snap();const nsel=new Set(this.selIds);this.m.notes=this.notes.filter(n=>!nsel.has(n.id));
     if(this.isER){const X=this.X(),kill=new Set(this.selIds);
       const addKids=o=>X.attrsOf(o).forEach(a=>{if(!kill.has(a.id)){kill.add(a.id);addKids(a);}});
@@ -920,7 +1030,8 @@ class Editor{
       openCtx(x,y,BO_TY_SUB.map(([k,,l])=>({label:l,check:!!t[k],fn:()=>this.boSetTy(n,a,k,sub)})));return;}
     const t=boTy(n,a),nm=atNm(a),red=(n.f.redat||[]).includes(nm);
     // también se puede poner en rojo (corrección) un atributo suelto del boceto
-    const cor=!this.ro&&!(this.p&&this.p.act)&&(this.cor||red)?[{label:'En rojo (corrección)',check:red,fn:()=>{this.snap();const r=new Set(n.f.redat||[]);if(red)r.delete(nm);else r.add(nm);n.f.redat=[...r];if(!n.f.redat.length)delete n.f.redat;this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();}}]:[];
+    const del=(n.f.delat||[]).includes(nm),tg=(key,on)=>{this.snap();['redat','delat'].forEach(k=>{const r=new Set(n.f[k]||[]);r.delete(nm);if(k===key&&on)r.add(nm);n.f[k]=[...r];if(!n.f[k].length)delete n.f[k];});this.corDone();};
+    const cor=!this.ro&&!(this.p&&this.p.act)&&(this.cor||red||del)?[{label:'Falta (azul)',check:red,fn:()=>tg('redat',!red)},{label:'Sobra (rojo)',check:del,fn:()=>tg('delat',!del)}]:[];
     openCtx(x,y,[...BO_TY.filter(([k])=>k!=='p'||n.k==='weak'||t.p).map(([k,,l])=>({label:l,check:!!t[k],fn:()=>this.boSetTy(n,a,k)})),...cor]);}
   boSync(){this.boT.value=this.boText();this._boKnown=new Set([...this.m.nodes.filter(n=>isEnt(n)||isRel(n)).map(n=>n.id),...this.m.links.map(l=>l.id)]);}
   boText(){const N={};this.m.nodes.forEach(n=>N[n.id]=n);
@@ -983,7 +1094,7 @@ class Editor{
   // Proyectos de la 1.9: el tipo de línea (1:N…) pasa a marcas en cada extremo
   boFix(){const bo=this.p.bo;if(!bo)return;(bo.links||[]).forEach(l=>{if(!l.t)return;const m={'11':['?1','?1'],'1N':['?1','?N'],'N1':['?N','?1'],'NM':['?N','?N']}[l.t];if(m&&!l.ea&&!l.eb){l.ea=m[0];l.eb=m[1];}delete l.t;});}
   // Del boceto al E-R: entidades (con sus atributos) y una relación con sus cardinalidades por cada línea
-  boToER(){const bo=this.p.bo||{nodes:[],links:[]},ents=bo.nodes.filter(isEnt);if(!ents.length){toast('Tu boceto está vacío.');return;}
+  boToER(){const bo=stripDel(this.p.bo||{nodes:[],links:[]},'bo',this._clean),ents=bo.nodes.filter(isEnt);if(!ents.length){toast('Tu boceto está vacío.');return;}
     const er=this.p.er,byName={};er.nodes.filter(isEnt).forEach(e=>byName[lc(e.n)]=e);const snapER=JSON.stringify(cleanModel(er,'er'));
     const ed2=new Editor(this.app);ed2.p=this.p;ed2.mode='er';
     const bx=ents.map(e=>e.x),by=ents.map(e=>e.y),cx=(Math.min(...bx)+Math.max(...bx))/2,cy=(Math.min(...by)+Math.max(...by))/2;
@@ -1150,18 +1261,18 @@ class Editor{
           const c={mn:v&&v[0]!=='?'?v[0]:null,mx:v&&v[1]!=='?'?v[1]:null},full=c.mn!=null&&c.mx!=null;
           if(full)MK+=marker(P,u,c.mx==='N',c.mn==='0');else if(c.mx)MK+=markerMax(P,u,c.mx==='N');
           if(full||Settings.get().showCardQ!==false)TX+=card(P,u,c,full);});}
-    })();if(l.red){const W=(s,i)=>s.length>i?s.slice(0,i)+'<g class="cor">'+s.slice(i)+'</g>':s;L=W(L,_L);MK=W(MK,_M);TX=W(TX,_T);}});
+    })();if(l.red||l.del){const W=(s,i)=>s.length>i?s.slice(0,i)+`<g class="${l.del?'cordel':'cor'}">`+s.slice(i)+'</g>':s;L=W(L,_L);MK=W(MK,_M);TX=W(TX,_T);}});
     m.nodes.forEach(n=>{if(hide&&isAtt(n))return;if(bo&&isRel(n))return;let g='';const dup=dups.has(n.id)?' dup':'';const x0=n.x-n.w/2,y0=n.y-n.h/2;
       const rows=(list,top,crowTag)=>list.map((r,i)=>{const y=top+14+i*17,tx=x0+(crowTag?36:10)+(r.dep?6:0);
         let s=crowTag&&(r.k||r.p)?`<text x="${f1(x0+9)}" y="${f1(y)}" class="ktag">${r.p?'PK*':'PK'}</text>`:'';
         s+=`<text x="${f1(tx)}" y="${f1(y)}" class="tx${r.k||r.p?' txk':''}">${esc(r.t)}</text>`;
         if(!crowTag&&(r.k||r.p)){const w=r.t.trim().length*CH;s+=`<line x1="${f1(tx)}" y1="${f1(y+2.5)}" x2="${f1(tx+w)}" y2="${f1(y+2.5)}" class="ul${r.p?' p':''}"/>`;}
-        return r.red?`<g class="cor">${s}</g>`:s;}).join('');
+        return r.del?`<g class="cordel">${s}</g>`:r.red?`<g class="cor">${s}</g>`:s;}).join('');
       if(isEnt(n)){
         if(!bo&&Array.isArray(n.f.exc)&&n.f.exc.length>=2)g+=this.excArc(n);
         if(bo&&(n.f.at||[]).length){g+=`<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(n.w)}" height="${n.h}" class="ent${dup}"/><path d="M${f1(x0)},${f1(y0+30)} H${f1(x0+n.w)}" class="ent hd"/><text x="${n.x}" y="${f1(y0+20)}" text-anchor="middle" class="tb">${esc(n.n)}</text>`;
           let row=0;n.f.at.forEach((a,i)=>{const t=boTy(n,a),nm=atNm(a),sb=atSub(a),y=y0+34+row*20,tx=x0+10,w=nm.length*CH;let bx=tx+w+8;row+=1+sb.length;
-            let subs='';g+=`<g class="boat${(n.f.redat||[]).includes(nm)?' cor':''}" data-boat="${i}"><rect x="${f1(x0+3)}" y="${f1(y)}" width="${f1(n.w-6)}" height="19" rx="3" class="boat-bg"/><text x="${f1(tx)}" y="${f1(y+14)}" class="tx${t.k||t.p?' txk':''}${t.d?' bo-der':''}">${esc(nm)}</text>`;
+            let subs='';g+=`<g class="boat${(n.f.delat||[]).includes(nm)?' cordel':(n.f.redat||[]).includes(nm)?' cor':''}" data-boat="${i}"><rect x="${f1(x0+3)}" y="${f1(y)}" width="${f1(n.w-6)}" height="19" rx="3" class="boat-bg"/><text x="${f1(tx)}" y="${f1(y+14)}" class="tx${t.k||t.p?' txk':''}${t.d?' bo-der':''}">${esc(nm)}</text>`;
             // cada subatributo se pincha aparte para marcar su tipo
             sb.forEach((x,j)=>{const yy=y+20*(j+1),ts=boTy(n,a,x),sw=x.length*CH;let sx=tx+18+sw+8;
               subs+=`<g class="boat" data-boat="${i}.${j}"><rect x="${f1(tx+14)}" y="${f1(yy)}" width="${f1(x0+n.w-tx-17)}" height="19" rx="3" class="boat-bg"/><path d="M${f1(tx+4)},${f1(yy-6)} V${f1(yy+9)} H${f1(tx+14)}" class="bo-subl"/><text x="${f1(tx+18)}" y="${f1(yy+13)}" class="tx bo-sub${ts.d?' bo-der':''}">${esc(x)}</text>`;
@@ -1200,7 +1311,7 @@ class Editor{
       if(live&&this.selIds.has(n.id))g+=`<rect x="${f1(x0-6)}" y="${f1(y0-6)}" width="${f1(n.w+12)}" height="${n.h+12}" rx="6" class="selbox"/>`;
       if(live&&this.from===n.id)g+=`<rect x="${f1(x0-6)}" y="${f1(y0-6)}" width="${f1(n.w+12)}" height="${n.h+12}" rx="6" class="frombox"/>`;
       if(live&&this.locked(n))g+=lockIcon(x0+n.w-2,y0-2);
-      S+=`<g class="node${n.f.red?' cor':''}" data-id="${n.id}">${g}</g>`;});
+      S+=`<g class="node${n.f.del?' cordel':n.f.red?' cor':''}" data-id="${n.id}">${g}</g>`;});
     const empty=this.items().length||!live?'':`<text x="0" y="0" text-anchor="middle" class="emp">${bo?'Boceto vacío: añade entidades y únelas':'Lienzo vacío: empieza con «Entidad»'}</text>`;
     return (live?this.gridSVG():'')+L+S+MK+TX+this.notesSVG(live)+empty+(live?this.bandSVG():'');
   }
@@ -1391,7 +1502,7 @@ class Editor{
       t.c.forEach((c,k)=>{const f=parseF(c[2]),bad=t._dupCols.has(lc(c[0]));
         h+=`<div class="colrow"><input type="text" data-f="cname" data-ci="${k}" value="${escA(c[0])}" placeholder="Columna" aria-label="Nombre de la columna" spellcheck="false" class="${bad?'bad':''}">${ded?`<input type="text" class="ctype" data-f="ctype" data-ci="${k}" value="${escA(c[1])}" list="types" placeholder="Tipo" aria-label="Tipo" spellcheck="false">`:''}
         <button class="xbtn" data-act="delcol" data-ci="${k}" aria-label="Borrar columna">✕</button>
-        <span class="tgs"><label class="tg" title="Clave primaria"><input type="checkbox" data-f="pk" data-ci="${k}" ${f.pk?'checked':''}>${GL.pkcol}<span>PK</span></label><label class="tg" title="Clave ajena"><input type="checkbox" data-f="fk" data-ci="${k}" ${f.fk?'checked':''}>${GL.fkcol}<span>FK</span></label><label class="tg" title="NOT NULL: no puede quedar vacía"><input type="checkbox" data-f="nn" data-ci="${k}" ${f.nul?'':'checked'}>${GL.nncol}<span>NN</span></label><label class="tg" title="UNIQUE: no se puede repetir"><input type="checkbox" data-f="uq" data-ci="${k}" ${f.uq?'checked':''}>${GL.uqcol}<span>Único</span></label>${(this.cor||f.red)&&!this.ro?`<label class="tg tg-cor" title="En rojo (corrección): solo se ve así, se exporta normal"><input type="checkbox" data-corcol="${k}" ${f.red?'checked':''}><span>Rojo</span></label>`:''}</span>
+        <span class="tgs"><label class="tg" title="Clave primaria"><input type="checkbox" data-f="pk" data-ci="${k}" ${f.pk?'checked':''}>${GL.pkcol}<span>PK</span></label><label class="tg" title="Clave ajena"><input type="checkbox" data-f="fk" data-ci="${k}" ${f.fk?'checked':''}>${GL.fkcol}<span>FK</span></label><label class="tg" title="NOT NULL: no puede quedar vacía"><input type="checkbox" data-f="nn" data-ci="${k}" ${f.nul?'':'checked'}>${GL.nncol}<span>NN</span></label><label class="tg" title="UNIQUE: no se puede repetir"><input type="checkbox" data-f="uq" data-ci="${k}" ${f.uq?'checked':''}>${GL.uqcol}<span>Único</span></label>${(this.cor||f.red||f.del||t.red||t.del)&&!this.ro&&!(this.p&&this.p.act)?`<label class="tg tg-cor add" title="Falta (azul): lo que faltaba"><input type="checkbox" data-corcol="${k}" data-k="red" ${f.red?'checked':''}><span>Falta</span></label><label class="tg tg-cor del" title="Sobra (rojo): al pasarlo a otro diagrama, al SQL o a ERDPlus, desaparece"><input type="checkbox" data-corcol="${k}" data-k="del" ${f.del?'checked':''}><span>Sobra</span></label>`:''}</span>
         ${f.fk?`<select data-f="fkt" data-ci="${k}" aria-label="Tabla a la que apunta">${names.map(nm=>`<option ${nm===f.fk?'selected':''}>${esc(nm)}</option>`).join('')}</select>`:''}</div>`;});
       h+=`<div class="in-actions"><button class="ebtn" data-act="addcol">${GL.table}<span>Añadir columna</span></button></div>`+lockChk(t);}
     else h+=head('Propiedades')+`<p class="in-p">Selecciona algo para editarlo.</p>`;
@@ -1400,8 +1511,8 @@ class Editor{
     this.insp.innerHTML=h;
     if(this.ro)this.insp.querySelectorAll('input,select,textarea,button:not(.pinb):not([data-goto])').forEach(x=>{x.disabled=true;});
     this.insp.querySelectorAll('[data-pendchk]').forEach(i=>i.addEventListener('change',()=>{this.pend[i.dataset.pendchk]=i.checked;}));
-    this.insp.querySelectorAll('[data-corset]').forEach(i=>i.addEventListener('change',()=>this.corSet(i.checked)));
-    this.insp.querySelectorAll('[data-corcol]').forEach(i=>i.addEventListener('change',()=>this.corCol(+i.dataset.corcol,i.checked)));
+    this.insp.querySelectorAll('[data-corset]').forEach(i=>i.addEventListener('change',()=>this.corSet(i.dataset.corset,i.checked)));
+    this.insp.querySelectorAll('[data-corcol]').forEach(i=>i.addEventListener('change',()=>this.corCol(+i.dataset.corcol,i.dataset.k,i.checked)));
     this.insp.querySelectorAll('[data-exc]').forEach(i=>i.addEventListener('change',()=>{const n=this.single();if(!n||!isEnt(n))return;this.snap();const s=new Set(n.f.exc||[]);if(i.checked)s.add(i.dataset.exc);else s.delete(i.dataset.exc);
       n.f.exc=[...s];if(!n.f.exc.length)delete n.f.exc;this.save();this.render();this.renderInsp();}));
     this.markDup();
@@ -1572,7 +1683,7 @@ class Editor{
   }
   /* ---------- Pasar del E-R a tablas ---------- */
   fromER(){
-    const er=this.p.er,probs=validateER(er,this.easy);
+    const er=stripDel(this.p.er,'er',this._clean),probs=validateER(er,this.easy);
     if(probs.length){this.app.modal(`<h3>Antes de pasarlo hay que arreglar el E-R</h3><ul class="plist">${probs.map(p=>`<li>${esc(p)}</li>`).join('')}</ul><div class="mrow"><button class="ebtn pri" data-m="close">Entendido</button></div>`);return;}
     const {tables,notes}=erToTables(er,this.easy);
     const doIt=replace=>{this.snap();
@@ -1589,7 +1700,7 @@ class Editor{
     this.app._feCb=doIt;
   }
   copyRel(){
-    const src=this.p.rel.t;if(!src.length){toast('Tu relacional está vacío.');return;}
+    const src=stripDel(this.p.rel,'rel',this._clean).t;if(!src.length){toast('Tu relacional está vacío.');return;}
     const easy=this.easy;
     // Sin modo fácil no se pasan las claves ajenas: ni como FK ni como columnas normales (se crean solas al «Relacionar»).
     // Las tablas que solo tenían claves ajenas (tablas intermedias N:M sin atributos) tampoco se pasan.
@@ -1604,7 +1715,7 @@ class Editor{
   /* ---------- Cadena Boceto ⇄ E-R ⇄ Relacional ⇄ DED ⇄ SQL ---------- */
   chainGo(view,fn){if(this.p.act&&this.app.isRO&&this.app.isRO(this.p,view)){toast('En esta actividad no se puede cambiar esa pestaña.','warn');return;}this.app.go(this.p,view);fn();}
   // E-R → Boceto: añade entidades, atributos y una línea por relación binaria (con sus cardinalidades). No borra nada.
-  erToBo(){const p=this.p,er=p.er,X=erIdx(er),ents=er.nodes.filter(isEnt);if(!ents.length){toast('Tu E-R está vacío.');return;}
+  erToBo(){const p=this.p,er=stripDel(p.er,'er',this._clean),X=erIdx(er),ents=er.nodes.filter(isEnt);if(!ents.length){toast('Tu E-R está vacío.');return;}
     p.bo=p.bo||{nodes:[],links:[],notes:[]};const bo=p.bo;bo.nodes=bo.nodes||[];bo.links=bo.links||[];
     const snapBo=JSON.stringify(cleanModel(bo,'bo')),byName={},bents=bo.nodes.filter(isEnt);bents.forEach(e=>byName[lc(e.n)]=e);
     const bx=ents.map(e=>e.x),by=ents.map(e=>e.y),cx=(Math.min(...bx)+Math.max(...bx))/2,cy=(Math.min(...by)+Math.max(...by))/2;
@@ -1633,7 +1744,7 @@ class Editor{
     this.hist.push({mode:'bo',data:snapBo});this.app.touch(p);if(p._views)delete p._views.bo;this.app.go(p,'bo');
     toast(`Boceto actualizado: ${ne} entidad(es), ${na} atributo(s) y ${nl} línea(s) nuevas.`+(skip?` Las relaciones de 3 o más entidades (${skip}) no caben en el boceto.`:'')+' Ctrl+Z lo deshace.');}
   // Relacional → E-R (ingeniería inversa): tabla = entidad; columna FK = relación 1:N (o 1:1 si es única); tabla cuya PK son solo FK = relación N:M
-  relToER(){const p=this.p,src=(p.rel.t||[]).filter(t=>String(t.n||'').trim());if(!src.length){toast('Tu relacional está vacío.');return;}
+  relToER(){const p=this.p,src=(stripDel(p.rel,'rel',this._clean).t||[]).filter(t=>String(t.n||'').trim());if(!src.length){toast('Tu relacional está vacío.');return;}
     const tBy={};src.forEach(t=>tBy[lc(t.n)]=t);
     const C=t=>t.c.filter(c=>String(c[0]||'').trim()).map(c=>({n:String(c[0]).trim(),f:parseF(c[2])})),pkN=t=>Math.max(1,C(t).filter(c=>c.f.pk).length);
     const refs=cols=>{const g={};cols.filter(c=>c.f.fk&&tBy[lc(c.f.fk)]).forEach(c=>{(g[lc(c.f.fk)]=g[lc(c.f.fk)]||[]).push(c);});const out=[];
@@ -1682,7 +1793,7 @@ class Editor{
     this.app.modal(`<h3>Tu E-R no está vacío</h3><p>¿Qué hago con lo que ya tienes?</p><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button><button class="ebtn" data-m="fe-add">Añadir solo lo que falta</button><button class="ebtn pri" data-m="fe-rep">Rehacerlo entero</button></div>`);
     this.app._feCb=doIt;}
   // DED → Relacional: copia las tablas tal cual (con sus claves ajenas)
-  dedToRel(){const p=this.p,src=p.ded.t||[];if(!src.length){toast('Tu DED está vacío.');return;}
+  dedToRel(){const p=this.p,src=stripDel(p.ded,'ded',this._clean).t||[];if(!src.length){toast('Tu DED está vacío.');return;}
     const doIt=()=>{this.hist.push({mode:'rel',data:JSON.stringify(cleanModel(p.rel,'rel'))});
       p.rel={notes:p.rel.notes||[],t:src.map(t=>({id:uid(),n:t.n,x:t.x,y:t.y,c:t.c.map(c=>[c[0],c[1],c[2]])}))};carryNotes(p.ded,p.rel,true);
       if(p._views)delete p._views.rel;this.app.touch(p);this.app.go(p,'rel');toast('Relacional actualizado con las tablas del DED. Ctrl+Z lo deshace.');};

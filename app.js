@@ -18,8 +18,12 @@ const SVG_RULES=`.ln{stroke:var(--er-stroke);stroke-width:1.2}.mk{stroke:var(--e
 .note{stroke-width:1.2}.note-fold{stroke-width:1.2}.nc-y{fill:#FFF4C2;stroke:#D2AE36}.nc-b{fill:#DDEBFA;stroke:#7AA3D6}.nc-g{fill:#DFF2E1;stroke:#7DBB87}.nc-p{fill:#FBE1EC;stroke:#D98AAE}.note-fold{filter:brightness(.93)}.note-tx{font:12px var(--f-ui);fill:#2B2A27}.note-ln{stroke-width:1.4;stroke-dasharray:5 4;fill:none}.note-dot{stroke:none}.note-ln.nl-y{stroke:#C9A227}.note-dot.nl-y{fill:#C9A227}.note-ln.nl-b{stroke:#5E8BC7}.note-dot.nl-b{fill:#5E8BC7}.note-ln.nl-g{stroke:#5FA36B}.note-dot.nl-g{fill:#5FA36B}.note-ln.nl-p{stroke:#C9709A}.note-dot.nl-p{fill:#C9709A}
 .cor :is(line,polyline,path,rect,polygon,ellipse,circle):not(.hitl):not(.hitbox):not(.selbox):not(.frombox):not(.dfbox):not(.boat-bg),:is(line,polyline,path,rect,polygon,ellipse,circle).cor{stroke:var(--cor)}
 .cor :is(.ent,.att,.dia,.mo,.lko),:is(.tbox,.rbox).cor{fill:var(--cor-bg)}.cor :is(.ent.in,.dia.in,.ent.hd,.dia.hd){fill:none}.cor :is(.ipk,.ifk,.icol,.mk.fill),.rhead.cor,.thd.cor{fill:var(--cor)}.cor .inul{fill:none}
-.cor :is(text,tspan),text.cor,text.cor tspan{fill:var(--cor)}.cor .card{fill:var(--cor)}.thx{}.cor .thx{fill:#fff}`;
-const SVG_CSS=SVG_RULES.replace(/var\(--([\w-]+)\)/g,(_,k)=>({cor:'#D32F2F','cor-bg':'#FDECEA'})[k]||LIGHT[k]||'#000');
+.cor :is(text,tspan),text.cor,text.cor tspan{fill:var(--cor)}.cor .card{fill:var(--cor)}.thx{}.cor .thx{fill:#fff}
+.cordel :is(line,polyline,path,rect,polygon,ellipse,circle):not(.hitl):not(.hitbox):not(.selbox):not(.frombox):not(.dfbox):not(.boat-bg),:is(line,polyline,path,rect,polygon,ellipse,circle).cordel{stroke:var(--cordel)}
+.cordel :is(.ent,.att,.dia,.mo,.lko),:is(.tbox,.rbox).cordel{fill:var(--cordel-bg)}.cordel :is(.ent.in,.dia.in,.ent.hd,.dia.hd){fill:none}.cordel :is(.ipk,.ifk,.icol,.mk.fill),.rhead.cordel,.thd.cordel{fill:var(--cordel)}.cordel .inul{fill:none}
+.cordel :is(text,tspan),text.cordel,text.cordel tspan{fill:var(--cordel)}.cordel .card{fill:var(--cordel)}.thx{}.cordel .thx{fill:#fff}
+.cordel :is(text,tspan),text.cordel{text-decoration:line-through}`;
+const SVG_CSS=SVG_RULES.replace(/var\(--([\w-]+)\)/g,(_,k)=>({cor:'#1E63D6','cor-bg':'#E6EFFC',cordel:'#D32F2F','cordel-bg':'#FDECEA'})[k]||LIGHT[k]||'#000');
 function svgParts(p,modes){
   const ed=new Editor(null);ed.p={bo:cleanModel(p.bo||{nodes:[],links:[],notes:[]},'bo'),er:cleanModel(p.er,'er'),rel:cleanModel(p.rel,'rel'),ded:cleanModel(p.ded,'ded')};
   const out={};
@@ -347,6 +351,7 @@ const RESUMEN_EN=["Projects saved as folders in «Modelados BDD», wherever you 
 const parOf=f=>{f=String(f||'');const i=f.lastIndexOf('/');return i<0?'':f.slice(0,i);},leafOf=f=>String(f||'').slice(String(f||'').lastIndexOf('/')+1);
 // Novedades en inglés por versión (las nuevas; las antiguas están en CHANGELOG.txt)
 const NOV_EN={
+  '4.9':["Correction with two colours. «Add» (blue): what you add or change is what was missing (what used to come out red now comes out blue). «Delete» (red and crossed out): in this mode, Del does not delete, it marks what is extra; you can also mark it in each element's panel, on each column («Missing» / «Extra») and in each sketch attribute's menu.", "When passing to another diagram, the red (extra) disappears and the blue goes to its equivalent: an entity to its table, an attribute to its column, a relationship to its table or its foreign keys, and back. If there are marks, it asks whether to pass the colours or pass it clean (the corrected version, without colours).", "What is marked red does not go to the SQL or ERDPlus either: the corrected version is exported."],
   '4.8':["Correction: «Correction» button in the sketch, the E-R, the relational model and the DSD. While it is on, what you add or change comes out in red (entities, attributes, relationships, cardinalities, tables and columns), so you can see what you were missing. It is only visual: the SQL and ERDPlus export normally. You can set or remove the red by hand in each element's panel, on each column («Red») and in each sketch attribute's menu, and «Remove the red» clears it all. When passing from the E-R to the relational model and the DSD, new things stay red.", "Export exercise: besides the image with the E-R, the relational model and the DSD, the SQL is saved separately in a text file («… - SQL.txt») in the Captura subfolder. What is marked red comes out red in the image.", "ERDPlus: the relational model can now be exported too (its tables, primary and foreign keys, with the DSD types; composite FKs go together), and an ERDPlus relational model can be imported into the relational model or the DSD.", "Notes: they can be linked to an element with a line. Press «Connect» (or «Relate», or Shift + click), then the note and then the element; doing it again removes it. The note's panel lists its lines. When passing from the E-R to the relational model, the note is linked to the table with the same name.", "Sketch: switching windows (Alt+Tab) no longer deletes the commas or the line you were typing."],
   '4.7.2':["N:M tables made by hand: ticking FK on a column picks the table it points to by itself (DNI → Profesor, IdCurso → Curso, CodEd and Numero → Aula). Before, they all pointed to the same table and the DSD joined them as if they were a single FK; now each one is PK and FK to its own table, with its own line."],
   '4.7.1':["Hierarchies: the supertype no longer depends on which one is higher up. It is the entity with the primary key; the ones without a key of their own are the subtypes (they inherit the key). It is fixed automatically when joining the triangle, setting the key and opening a project.", "Hierarchies: if the supertype is below the subtypes, the triangle (or the d/o circle) turns round and points at it."],
@@ -377,6 +382,9 @@ const NOVEDADES_EN=["After updating, the app window always shows up in front (be
   'More settings: what opens first, tab when opening a project, recents, SQL (DBMS, DROP DATABASE, sample rows), saving images and «Export exercise» quality.',
   'The notation option is gone (always Chen again).'];
 const NOVEDADES=[
+  "4.9: Corrección con dos colores. «Añadir» (azul): lo que añades o cambias es lo que faltaba (lo que antes salía en rojo ahora sale en azul). «Borrar» (rojo y tachado): con este modo, Supr no borra, marca lo que sobra; también se marca en el panel de cada elemento, en cada columna («Falta» / «Sobra») y en el menú de cada atributo del boceto.",
+  "4.9: Al pasar a otro diagrama, lo rojo (lo que sobra) desaparece y lo azul pasa a su equivalente: una entidad a su tabla, un atributo a su columna, una relación a su tabla o a sus claves ajenas, y al revés. Si hay marcas, pregunta si pasar los colores o pasarlo limpio (la versión corregida, sin colores).",
+  "4.9: Lo marcado en rojo tampoco va al SQL ni a ERDPlus: se exporta la versión corregida.",
   "4.8: Corrección: botón «Corrección» en el boceto, el E-R, el relacional y el DED. Con él activado, lo que añades o cambias sale en rojo (entidades, atributos, relaciones, cardinalidades, tablas y columnas), para ver qué te faltaba. Es solo visual: el SQL y ERDPlus se exportan normal. Se puede poner o quitar el rojo a mano en el panel de cada elemento, en cada columna («Rojo») y en el menú de cada atributo del boceto, y «Quitar el rojo» lo borra todo. Al pasar del E-R al relacional y al DED, lo nuevo sigue en rojo.",
   "4.8: Exportar ejercicio: además de la imagen con el E-R, el relacional y el DED, el SQL se guarda aparte en un archivo de texto («… - SQL.txt») en la subcarpeta Captura. Lo marcado en rojo sale en rojo en la imagen.",
   "4.8: ERDPlus: ahora también se exporta el modelo relacional (sus tablas, claves primarias y ajenas, con los tipos del DED; las FK compuestas van juntas), y se importa un modelo relacional de ERDPlus al relacional o al DED.",
@@ -856,7 +864,7 @@ const App={
   renderFoot(){const el=document.getElementById('bpath');el.textContent=this.base||'—';el.title=this.base||'';
 },
   queue(p,fn){p._q=(p._q||Promise.resolve()).then(fn).catch(e=>{this.status('bad','Error al guardar: '+e.message);});return p._q;},
-  touch(p){p.updated=Date.now();const was=p._dirty;p._dirty=true;clearTimeout(p._t);p._t=null;
+  touch(p){if(this.ed&&this.ed._carry)this.ed.carryNow(p);p.updated=Date.now();const was=p._dirty;p._dirty=true;clearTimeout(p._t);p._t=null;
     if(this.autosave)p._t=setTimeout(()=>this.flush(p),600);
     this.updateStatus();this.renderCounts(p);if(!was)this.markDirty(p);},
   markDirty(p){const el=document.querySelector(`.pf[data-pid="${p._id}"]`);if(el)el.classList.toggle('dirty',!!p._dirty);},
@@ -1197,7 +1205,7 @@ const App={
       const relB=hasT?`<button class="dupo" data-m="erd-rel"><b>Modelo relacional</b><small>Las tablas ${(p.rel.t||[]).length?'del relacional':'del DED'}, con sus claves primarias y ajenas, y los tipos del DED. En ERDPlus se abre como «Relational Schema».</small></button>`:'';
       this.modal(`<h3>Exportar a ERDPlus</h3><div class="dupopts">${inT?relB:''}${hasER?`<button class="dupo" data-m="erd-new"><b>E-R · ERDPlus actual${inT?'':' (recomendado)'}</b><small>El formato que guarda erdplus.com ahora. Las jerarquías salen con su símbolo propio (círculo d / o). No admite relaciones ternarias.</small></button><button class="dupo" data-m="erd-old"><b>E-R · formato antiguo</b><small>El de las versiones anteriores de ERDPlus. Las jerarquías salen como relaciones 1:1 «es».</small></button>`:''}${inT?'':relB}</div><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button></div>`);return;}
     if(a==='erdplus-old'||a==='erdplus-new'||a==='erdplus-rel'){
-      let txt,warn=[];try{if(a==='erdplus-rel'){const r=toERDPlusRel(p);txt=r.text;warn=r.warn;}else if(a==='erdplus-new'){const r=toERDPlusNew(cleanModel(p.er,'er'),p.name);txt=r.text;warn=r.warn;}else txt=toERDPlus(cleanModel(p.er,'er'));}catch(e){toast('No se pudo generar: '+e.message,'warn');return;}
+      let txt,warn=[];try{if(a==='erdplus-rel'){const r=toERDPlusRel({...p,rel:stripDel(p.rel,'rel',true),ded:stripDel(p.ded,'ded',true)});txt=r.text;warn=r.warn;}else if(a==='erdplus-new'){const r=toERDPlusNew(stripDel(p.er,'er',true),p.name);txt=r.text;warn=r.warn;}else txt=toERDPlus(stripDel(p.er,'er',true));}catch(e){toast('No se pudo generar: '+e.message,'warn');return;}
       if(p._rn){clearTimeout(p._rn);p._rn=null;await this.doRename(p);}
       const f=await this.run(()=>window.api.saveERDPlus(p.folder,p.name+(a==='erdplus-rel'?' (relacional)':''),txt));
       if(f)this.modal(`<h3>Archivo para ERDPlus guardado</h3>${warn.length?`<p class="in-p warn">${warn.map(esc).join('<br>')}</p>`:''}<p>Para abrirlo: entra en <b>erdplus.com</b> y usa <b>Import</b> (o <b>Open</b>) para elegir este archivo:</p><div class="folder-demo" style="margin:0">${esc(f)}</div><div class="mrow"><button class="ebtn" data-m="close">Cerrar</button><button class="ebtn pri" data-m="showfile" data-f="${escA(f)}">Mostrar en la carpeta</button></div>`);
@@ -1218,7 +1226,7 @@ const App={
       const ok=await this.run(()=>window.api.remove(p.folder).then(()=>true));if(!ok)return;
       Pruebas.forget(p._id);this.projects=this.projects.filter(x=>x!==p);this.cur=null;this.updateStatus();this.renderTree();this.renderMain();toast('Proyecto movido a la papelera de reciclaje.');return;}
     if(a==='sql-ded'||a==='sql-rel'){const from=a==='sql-ded'?'ded':'rel';let r;
-      try{r=genSQL(p,from);}catch(e){toast(e.message,'warn');return;}
+      try{r=genSQL({...p,[from]:stripDel(p[from],from,true)},from);}catch(e){toast(e.message,'warn');return;} // lo marcado en rojo (sobra) no va al SQL
       const put=()=>{p.sql=r.sql;this.touch(p);const t=document.getElementById('sqltxt');if(t)t.value=p.sql;toast(r.warn.length?`SQL generado con ${r.warn.length} aviso(s): míralos al principio.`:'SQL generado.',r.warn.length?'warn':'');};
       if(p.sql&&p.sql.trim()&&p.sql!==r.sql)this.confirm('Generar el SQL de nuevo',`Se sustituirá el SQL actual por uno nuevo hecho desde el ${from==='ded'?'DED':'relacional'}. Si lo habías cambiado a mano, esos cambios se pierden.`,'Sustituir',put);else put();return;}
     if(a==='erdplus-import'){
@@ -1311,7 +1319,7 @@ const App={
       try{const f=await captureProject(p);if(f)done.push([p,f]);else empty.push(p.name);}catch(e){toast('Error con «'+p.name+'»: '+e.message,'warn');}}
     this.updateStatus();
     if(!done.length){toast(empty.length?'No hay nada que capturar: los diagramas están vacíos.':'No se ha podido generar ninguna captura.');return;}
-    this.modal(`<h3>${done.length===1?'Captura guardada':done.length+' capturas guardadas'}</h3><p>Cada imagen tiene el E-R, el relacional y el DED del proyecto, y está en su subcarpeta <b>Captura</b>. Lo marcado en rojo con «Corrección» sale en rojo.${Settings.get().captureSql!==false&&done.some(([p])=>String(p.sql||'').trim())?' El SQL va aparte, en un archivo de texto (<b>… - SQL.txt</b>) al lado de la imagen.':''}</p>
+    this.modal(`<h3>${done.length===1?'Captura guardada':done.length+' capturas guardadas'}</h3><p>Cada imagen tiene el E-R, el relacional y el DED del proyecto, y está en su subcarpeta <b>Captura</b>.  Las marcas de «Corrección» salen igual: azul lo que faltaba, rojo y tachado lo que sobra.${Settings.get().captureSql!==false&&done.some(([p])=>String(p.sql||'').trim())?' El SQL va aparte, en un archivo de texto (<b>… - SQL.txt</b>) al lado de la imagen.':''}</p>
       <div class="folder-demo" style="margin:0">${done.map(([p,f])=>`${ICO.folder} ${esc(p.name)} <span class="d">›</span> Captura <span class="d">›</span> ${esc(f.split(/[\\/]/).pop())}`).join('<br>')}</div>
       ${empty.length?`<p style="margin-top:8px">Sin diagramas (no se ha generado imagen): ${empty.map(esc).join(', ')}</p>`:''}
       <div class="mrow"><button class="ebtn" data-m="close">Cerrar</button><button class="ebtn pri" data-m="showfile" data-f="${escA(done[done.length-1][1])}">Mostrar en la carpeta</button></div>`);
@@ -1352,6 +1360,7 @@ const App={
     if(k==='pk-go'){const sel=[...document.querySelectorAll('[data-pk]:checked')].map(x=>x.dataset.pk),list=this.projects.filter(p=>sel.includes(p.folder));if(!list.length)return;this._pick=sel;
       this.closeModal();if(b.dataset.kind==='cap'){await this.flushAll();await this.captureMany(list);}else this.showCode(list,list.length===1?'Código del proyecto «'+list[0].name+'»':'Código de '+list.length+' proyectos');return;}
     if(k.startsWith('ex-')){await EX.m(k,b);return;}
+    if(k==='cv-col'||k==='cv-clean'){const f=this._cvCb;this._cvCb=null;this.closeModal();if(f)f(k==='cv-col');return;}
     if(k==='impr-rel'||k==='impr-ded'||k==='impr-both'){const p=this.cur,rt=this._impRel;this._impRel=null;this.closeModal();if(!p||!rt)return;
       const to=k==='impr-both'?['rel','ded']:[k.slice(5)];
       to.forEach(m=>{if(this.ed.p===p)this.ed.hist.push({mode:m,data:JSON.stringify(cleanModel(p[m],m))});p[m]={t:JSON.parse(JSON.stringify(rt.t)).map(t=>({...t,id:uid()})),notes:p[m].notes||[]};if(p._views)delete p._views[m];});

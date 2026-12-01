@@ -41,6 +41,12 @@ ejercicio de bases de datos, todo en el mismo proyecto.
 HISTORIAL DE VERSIONES
 ======================
 
+v4.9.0  (01/12/2026)
+--------------------
+- Corrección con dos colores. «Añadir» (azul): lo que añades o cambias es lo que faltaba (lo que antes salía en rojo ahora sale en azul). «Borrar» (rojo y tachado): con este modo, Supr no borra, marca lo que sobra; también se marca en el panel de cada elemento, en cada columna («Falta» / «Sobra») y en el menú de cada atributo del boceto.
+- Al pasar a otro diagrama, lo rojo (lo que sobra) desaparece y lo azul pasa a su equivalente: una entidad a su tabla, un atributo a su columna, una relación a su tabla o a sus claves ajenas, y al revés. Si hay marcas, pregunta si pasar los colores o pasarlo limpio (la versión corregida, sin colores).
+- Lo marcado en rojo tampoco va al SQL ni a ERDPlus: se exporta la versión corregida.
+
 v4.8.0  (01/12/2026)
 --------------------
 - Corrección: botón «Corrección» en el boceto, el E-R, el relacional y el DED. Con él activado, lo que añades o cambias sale en rojo (entidades, atributos, relaciones, cardinalidades, tablas y columnas), para ver qué te faltaba. Es solo visual: el SQL y ERDPlus se exportan normal. Se puede poner o quitar el rojo a mano en el panel de cada elemento, en cada columna («Rojo») y en el menú de cada atributo del boceto, y «Quitar el rojo» lo borra todo. Al pasar del E-R al relacional y al DED, lo nuevo sigue en rojo.

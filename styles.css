@@ -15,7 +15,7 @@
   --er-stroke:#2B2A27; --card:#A2441C;
   --c-ent:#2F5D8A; --e-fill:#EDF3F9; --c-rel:#9C6510; --r-fill:#FBF2E0; --c-att:#3D7A4E; --a-fill:#EEF6EF; --c-key:#7A4FB8; --k-fill:#F3EDFB;
   --ded-head:#33557F; --ded-head-ink:#FFFFFF; --ded-border:#A9B2C0; --grid:#EBEBE7;
-  --pk:#8E5FD0; --fk:#B4364E; --pk-ink:#6B3FA8; --fk-ink:#A3304A; --col:#2A7F8F; --ok:#2F7A4B; --warn:#A9690A; --bad:#C0362C; --folder:#D8A63A; --cor:#D32F2F; --cor-bg:#FDECEA;
+  --pk:#8E5FD0; --fk:#B4364E; --pk-ink:#6B3FA8; --fk-ink:#A3304A; --col:#2A7F8F; --ok:#2F7A4B; --warn:#A9690A; --bad:#C0362C; --folder:#D8A63A; --cor:#1E63D6; --cor-bg:#E6EFFC; --cordel:#D32F2F; --cordel-bg:#FDECEA;
   --bad-bg:#FBEAE8;
   --f-ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --f-mono:"JetBrains Mono","Cascadia Mono",Consolas,"Courier New",monospace;
@@ -26,7 +26,7 @@
   --er-stroke:#D8D7D3; --card:#F0A27C;
   --c-ent:#86AEDB; --e-fill:#223040; --c-rel:#DDA94F; --r-fill:#382D1A; --c-att:#82C393; --a-fill:#1E3326; --c-key:#BC9CEB; --k-fill:#30264A;
   --ded-head:#3A5A82; --ded-head-ink:#F2F5FA; --ded-border:#4F5868; --grid:#303030;
-  --pk:#B58FEC; --fk:#EE7F94; --pk-ink:#C8AEF2; --fk-ink:#F197A8; --col:#62C3D3; --ok:#6DB38D; --warn:#E0A24A; --bad:#F07067; --folder:#D8A63A; --cor:#FF6B6B; --cor-bg:#3A1F1F;
+  --pk:#B58FEC; --fk:#EE7F94; --pk-ink:#C8AEF2; --fk-ink:#F197A8; --col:#62C3D3; --ok:#6DB38D; --warn:#E0A24A; --bad:#F07067; --folder:#D8A63A; --cor:#6EA8FF; --cor-bg:#1B2A44; --cordel:#FF6B6B; --cordel-bg:#3A1F1F;
   --bad-bg:#43211E; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
@@ -35,7 +35,7 @@
   --er-stroke:#D8D7D3; --card:#F0A27C;
   --c-ent:#86AEDB; --e-fill:#223040; --c-rel:#DDA94F; --r-fill:#382D1A; --c-att:#82C393; --a-fill:#1E3326; --c-key:#BC9CEB; --k-fill:#30264A;
   --ded-head:#3A5A82; --ded-head-ink:#F2F5FA; --ded-border:#4F5868; --grid:#303030;
-  --pk:#B58FEC; --fk:#EE7F94; --pk-ink:#C8AEF2; --fk-ink:#F197A8; --col:#62C3D3; --ok:#6DB38D; --warn:#E0A24A; --bad:#F07067; --folder:#D8A63A; --cor:#FF6B6B; --cor-bg:#3A1F1F;
+  --pk:#B58FEC; --fk:#EE7F94; --pk-ink:#C8AEF2; --fk-ink:#F197A8; --col:#62C3D3; --ok:#6DB38D; --warn:#E0A24A; --bad:#F07067; --folder:#D8A63A; --cor:#6EA8FF; --cor-bg:#1B2A44; --cordel:#FF6B6B; --cordel-bg:#3A1F1F;
   --bad-bg:#43211E; color-scheme:dark;
 }
 :root[data-theme="light"]{color-scheme:light}
@@ -1415,9 +1415,13 @@ svg .excarc{stroke:var(--ink);stroke-width:1.6;fill:none}
 svg .cor :is(line,polyline,path,rect,polygon,ellipse,circle):not(.hitl):not(.hitbox):not(.selbox):not(.frombox):not(.dfbox):not(.boat-bg),svg :is(line,polyline,path,rect,polygon,ellipse,circle).cor{stroke:var(--cor)}
 svg .cor :is(.ent,.att,.dia,.mo,.lko),svg :is(.tbox,.rbox).cor{fill:var(--cor-bg)}svg .cor :is(.ent.in,.dia.in,.ent.hd,.dia.hd){fill:none}svg .cor :is(.ipk,.ifk,.icol),svg .rhead.cor,svg .thd.cor{fill:var(--cor)}svg .cor .inul{fill:none}
 svg .cor :is(text,tspan),svg text.cor,svg text.cor tspan,svg .cor .card{fill:var(--cor)}svg .cor .thx{fill:#fff}
-.ebtn.corbtn[aria-pressed="true"]{background:var(--cor);border-color:var(--cor);color:#fff}.ebtn.corbtn[aria-pressed="true"] svg{color:#fff}
-.ed-cv{position:relative}.ed-cv.cor-on{box-shadow:inset 0 0 0 2px var(--cor)}.corpill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;background:var(--cor);color:#fff;font:600 12px var(--f-ui);padding:4px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
-.tg.tg-cor input:checked+svg,.tg.tg-cor:has(input:checked){color:var(--cor);border-color:var(--cor)}
+svg .cordel :is(line,polyline,path,rect,polygon,ellipse,circle):not(.hitl):not(.hitbox):not(.selbox):not(.frombox):not(.dfbox):not(.boat-bg),svg :is(line,polyline,path,rect,polygon,ellipse,circle).cordel{stroke:var(--cordel)}
+svg .cordel :is(.ent,.att,.dia,.mo,.lko),svg :is(.tbox,.rbox).cordel{fill:var(--cordel-bg)}svg .cordel :is(.ent.in,.dia.in,.ent.hd,.dia.hd){fill:none}svg .cordel :is(.ipk,.ifk,.icol),svg .rhead.cordel,svg .thd.cordel{fill:var(--cordel)}svg .cordel .inul{fill:none}
+svg .cordel :is(text,tspan),svg text.cordel,svg text.cordel tspan,svg .cordel .card{fill:var(--cordel)}svg .cordel .thx{fill:#fff}
+svg .cordel :is(text,tspan),svg text.cordel,svg text.cordel tspan{text-decoration:line-through}
+.ebtn.corbtn[aria-pressed="true"]{background:var(--cor);border-color:var(--cor);color:#fff}.ebtn.corbtn.del[aria-pressed="true"]{background:var(--cordel);border-color:var(--cordel)}.ebtn.corbtn[aria-pressed="true"] svg{color:#fff}.corlab.add{color:var(--cor);font-weight:600}.corlab.del{color:var(--cordel);font-weight:600}
+.ed-cv{position:relative}.ed-cv.cor-on{box-shadow:inset 0 0 0 2px var(--cor)}.ed-cv.cor-on.cor-del{box-shadow:inset 0 0 0 2px var(--cordel)}.corpill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;background:var(--cor);color:#fff;font:600 12px var(--f-ui);padding:4px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}.corpill.del{background:var(--cordel)}
+.tg.tg-cor:has(input:checked){color:var(--cor);border-color:var(--cor)}.tg.tg-cor.del:has(input:checked){color:var(--cordel);border-color:var(--cordel)}
 
 /* Líneas de las notas unidas a un elemento */
 svg .note-ln{stroke-width:1.4;stroke-dasharray:5 4;fill:none;pointer-events:none}svg .note-dot{stroke:none;pointer-events:none}svg .note-ln.nl-y{stroke:#C9A227}svg .note-dot.nl-y{fill:#C9A227}svg .note-ln.nl-b{stroke:#5E8BC7}svg .note-dot.nl-b{fill:#5E8BC7}svg .note-ln.nl-g{stroke:#5FA36B}svg .note-dot.nl-g{fill:#5FA36B}svg .note-ln.nl-p{stroke:#C9709A}svg .note-dot.nl-p{fill:#C9709A}

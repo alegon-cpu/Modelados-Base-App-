@@ -87,7 +87,7 @@ function drawER(er){
 function prepTables(d){
   const T={};
   d.t.forEach(t=>{
-    t.cols=t.c.map(c=>{const f=(c[2]||'').split(' ');const o={n:c[0],ty:c[1],pk:f.includes('pk'),nul:f.includes('null'),uq:f.includes('uq'),pmin:f.includes('pmin'),red:f.includes('red')||!!t.red};const fk=f.find(x=>x.startsWith('fk:'));if(fk)o.fk=fk.slice(3);return o;});
+    t.cols=t.c.map(c=>{const f=(c[2]||'').split(' ');const o={n:c[0],ty:c[1],pk:f.includes('pk'),nul:f.includes('null'),uq:f.includes('uq'),pmin:f.includes('pmin'),red:f.includes('red')||!!t.red,del:f.includes('del')||!!t.del};const fk=f.find(x=>x.startsWith('fk:'));if(fk)o.fk=fk.slice(3);return o;});
     t.w=Math.max(150,t.n.length*8+40,...t.cols.map(c=>(c.n.length+1+c.ty.length+(c.uq?3:0))*7.2+44));
     t.h=26+t.cols.length*20+8; t.cx=t.x+t.w/2; t.cy=t.y+t.h/2; T[t.n]=t;
   });
@@ -131,7 +131,7 @@ function fkGroups(t,T){const g={},out=[];t.cols.forEach(c=>{if(c.fk&&T[c.fk])(g[
     for(let i=0;i<k;i++)out.push({pa:T[pn],cs:cs.slice(i*n,i*n+n),key:(t.id||t.n)+'|'+pn+(k>1?'#'+i:'')});});return out;}
 function drawDED(d){
   const T=prepTables(d); let LK='',BX='',MK='';
-  const links=[]; d.t.forEach(t=>fkGroups(t,T).forEach(G=>{const cs=G.cs;links.push({ch:t,pa:G.pa,key:G.key,n:cs.length,red:cs.every(x=>x.red),c:{pk:cs.every(x=>x.pk),pmin:cs.every(x=>x.pmin),nul:cs.some(x=>x.nul),uq:cs.length===1&&cs[0].uq,fk:G.pa.n}});}));
+  const links=[]; d.t.forEach(t=>fkGroups(t,T).forEach(G=>{const cs=G.cs;links.push({ch:t,pa:G.pa,key:G.key,n:cs.length,red:cs.every(x=>x.red),del:cs.every(x=>x.del),c:{pk:cs.every(x=>x.pk),pmin:cs.every(x=>x.pmin),nul:cs.some(x=>x.nul),uq:cs.length===1&&cs[0].uq,fk:G.pa.n}});}));
   const pairs={}; links.forEach(l=>{const k=[l.ch.n,l.pa.n].sort().join('|');(pairs[k]=pairs[k]||[]).push(l);});
   Object.values(pairs).forEach(arr=>arr.forEach((l,j)=>l.off=(j-(arr.length-1)/2)*26));
   links.forEach(l=>{const _L=LK.length,_M=MK.length;(()=>{
@@ -153,14 +153,14 @@ function drawDED(d){
       uA=unitV(A,B);uB=[-uA[0],-uA[1]];}
     if(d.not==='uml')MK+=endLabel(A,uA,(c.pmin?'1':'0')+(childOne?'..1':'..*'))+endLabel(B,uB,c.nul?'0..1':'1');
     else MK+=marker(A,uA,!childOne,!c.pmin,'lkm','lko')+marker(B,uB,false,c.nul,'lkm','lko');
-  })();if(l.red){const W=(s,i)=>s.length>i?s.slice(0,i)+'<g class="cor">'+s.slice(i)+'</g>':s;LK=W(LK,_L);MK=W(MK,_M);}});
-  d.t.forEach(t=>{const tr=t.red?' cor':'';
+  })();if(l.red||l.del){const W=(s,i)=>s.length>i?s.slice(0,i)+`<g class="${l.del?'cordel':'cor'}">`+s.slice(i)+'</g>':s;LK=W(LK,_L);MK=W(MK,_M);}});
+  d.t.forEach(t=>{const tr=t.del?' cordel':t.red?' cor':'';
     BX+=`<rect x="${t.x}" y="${t.y}" width="${f1(t.w)}" height="${t.h}" rx="6" class="tbox${tr}"/>`;
-    BX+=`<path d="M${t.x},${t.y+26} V${t.y+6} a6,6 0 0 1 6,-6 H${f1(t.x+t.w-6)} a6,6 0 0 1 6,6 V${t.y+26} Z" class="thd${t.red||t.redn?' cor':''}"/>`;
+    BX+=`<path d="M${t.x},${t.y+26} V${t.y+6} a6,6 0 0 1 6,-6 H${f1(t.x+t.w-6)} a6,6 0 0 1 6,6 V${t.y+26} Z" class="thd${t.del?' cordel':t.red||t.redn?' cor':''}"/>`;
     BX+=`<text x="${t.x+10}" y="${t.y+17.5}" class="thx${t._dup?' dup':''}">${esc(t.n)}</text>`;
     t.cols.forEach((c,i)=>{const y=t.y+26+10+i*20;
-      BX+=c.red?`<g class="cor">${icon(c,t.x+9,y)}</g>`:icon(c,t.x+9,y);
-      BX+=`<text x="${t.x+27}" y="${y+4}" class="cx${c.pk?' cpk':''}${c.fk?' cfk':''}${c.red?' cor':''}${t._dupCols&&t._dupCols.has(String(c.n).toLowerCase())?' dup':''}">${esc(c.n)} <tspan class="cty">${esc(c.ty)}</tspan>${c.uq?' <tspan class="uq">UQ</tspan>':''}</text>`;});
+      BX+=c.del?`<g class="cordel">${icon(c,t.x+9,y)}</g>`:c.red?`<g class="cor">${icon(c,t.x+9,y)}</g>`:icon(c,t.x+9,y);
+      BX+=`<text x="${t.x+27}" y="${y+4}" class="cx${c.pk?' cpk':''}${c.fk?' cfk':''}${c.del?' cordel':c.red?' cor':''}${t._dupCols&&t._dupCols.has(String(c.n).toLowerCase())?' dup':''}">${esc(c.n)} <tspan class="cty">${esc(c.ty)}</tspan>${c.uq?' <tspan class="uq">UQ</tspan>':''}</text>`;});
   });
   return `<svg viewBox="0 0 ${d.W} ${d.H}" style="min-width:${Math.round(d.W*0.72)}px" role="img" aria-label="Diagrama de estructura de datos">${LK}${MK}${BX}</svg>`;
 }
@@ -184,15 +184,15 @@ function drawRef(d,fixed){
     else if(pa.x+pa.rw<=t.x){const mx=(t.x+pa.x+pa.rw)/2;pts=d.ortho?[[t.x,sy],[mx,sy],[mx,ey],[pa.x+pa.rw,ey]]:[[t.x,sy],[t.x-14,sy],[pa.x+pa.rw+16,ey],[pa.x+pa.rw,ey]];ex=pa.x+pa.rw;dir=-1;}
     else {const xl=Math.min(t.x,pa.x)-18;pts=[[t.x,sy],[xl,sy],[xl,ey],[pa.x,ey]];ex=pa.x;dir=1;}
     const key=KEY.get(c)||((t.id||t.n)+'|'+c.fk),PP=pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ');
-    const rc=c.red?' cor':'';LN+=`<polyline points="${PP}" class="rarr${rc}${d.selFk===key?' lsel':''}"/>`+(d.hit?`<polyline points="${PP}" class="hitl" fill="none" data-fk="${esc(key).replace(/"/g,'&quot;')}"/>`:'');
+    const rc=c.del?' cordel':c.red?' cor':'';LN+=`<polyline points="${PP}" class="rarr${rc}${d.selFk===key?' lsel':''}"/>`+(d.hit?`<polyline points="${PP}" class="hitl" fill="none" data-fk="${esc(key).replace(/"/g,'&quot;')}"/>`:'');
     LN+=`<polygon points="${ex},${ey} ${ex-8*dir},${ey-4.5} ${ex-8*dir},${ey+4.5}" class="rhead${rc}"/>`;
   }));
   d.t.forEach(t=>{
-    BX+=`<text x="${f1(t.x+t.rw/2)}" y="${t.ry-5}" text-anchor="middle" class="rnm${t._dup?' dup':''}${t.red||t.redn?' cor':''}">${esc(t.n)}</text>`;
-    BX+=`<rect x="${t.x}" y="${t.ry}" width="${f1(t.rw)}" height="${t.rh}" class="rbox${t.red?' cor':''}"/>`;
+    BX+=`<text x="${f1(t.x+t.rw/2)}" y="${t.ry-5}" text-anchor="middle" class="rnm${t._dup?' dup':''}${t.del?' cordel':t.red||t.redn?' cor':''}">${esc(t.n)}</text>`;
+    BX+=`<rect x="${t.x}" y="${t.ry}" width="${f1(t.rw)}" height="${t.rh}" class="rbox${t.del?' cordel':t.red?' cor':''}"/>`;
     t.cols.forEach((c,i)=>{const y=t.rowY(i)+4, tg=tagsOf(c);
-      BX+=`<text x="${t.x+8}" y="${y}" class="rcol${c.pk?' rpk':''}${c.fk?' rfk':''}${c.red?' cor':''}${t._dupCols&&t._dupCols.has(String(c.n).toLowerCase())?' dup':''}">${esc(c.n)}${tg?`<tspan class="rtag" dx="8">${tg}</tspan>`:''}</text>`;
-      if(c.pk) BX+=`<line x1="${t.x+8}" y1="${y+3}" x2="${f1(t.x+8+c.n.length*7.2)}" y2="${y+3}" class="rul${c.red?' cor':''}"/>`;});
+      BX+=`<text x="${t.x+8}" y="${y}" class="rcol${c.pk?' rpk':''}${c.fk?' rfk':''}${c.del?' cordel':c.red?' cor':''}${t._dupCols&&t._dupCols.has(String(c.n).toLowerCase())?' dup':''}">${esc(c.n)}${tg?`<tspan class="rtag" dx="8">${tg}</tspan>`:''}</text>`;
+      if(c.pk) BX+=`<line x1="${t.x+8}" y1="${y+3}" x2="${f1(t.x+8+c.n.length*7.2)}" y2="${y+3}" class="rul${c.del?' cordel':c.red?' cor':''}"/>`;});
   });
   if(fixed) return `<svg>${LN}${BX}</svg>`;
   const H=Math.max(...d.t.map(t=>t.ry+t.rh))+20, W=Math.max(...d.t.map(t=>t.x+t.rw))+20;
