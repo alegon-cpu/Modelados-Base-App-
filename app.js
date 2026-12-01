@@ -15,8 +15,11 @@ const SVG_RULES=`.ln{stroke:var(--er-stroke);stroke-width:1.2}.mk{stroke:var(--e
 .rtag{font:600 9.5px var(--f-mono);fill:var(--muted)}.rarr{fill:none;stroke:var(--fk);stroke-width:1.1}.rhead{fill:var(--fk)}
 .ent.hd,.dia.hd{fill:none}.ktag{font:700 9px var(--f-mono);fill:var(--muted)}.rlab{fill:#FFFFFF;stroke:none;opacity:.92}.dia.assoc{stroke-dasharray:5 3}.ln.lid{stroke-width:2.2}.isal{fill:var(--c-rel)}.skt{fill:var(--c-ent)}
 .thx.dup{fill:#FFC2BD}.cx.dup,.rnm.dup,.rcol.dup{fill:var(--bad);text-decoration:underline}
-.note{stroke-width:1.2}.note-fold{stroke-width:1.2}.nc-y{fill:#FFF4C2;stroke:#D2AE36}.nc-b{fill:#DDEBFA;stroke:#7AA3D6}.nc-g{fill:#DFF2E1;stroke:#7DBB87}.nc-p{fill:#FBE1EC;stroke:#D98AAE}.note-fold{filter:brightness(.93)}.note-tx{font:12px var(--f-ui);fill:#2B2A27}`;
-const SVG_CSS=SVG_RULES.replace(/var\(--([\w-]+)\)/g,(_,k)=>LIGHT[k]||'#000');
+.note{stroke-width:1.2}.note-fold{stroke-width:1.2}.nc-y{fill:#FFF4C2;stroke:#D2AE36}.nc-b{fill:#DDEBFA;stroke:#7AA3D6}.nc-g{fill:#DFF2E1;stroke:#7DBB87}.nc-p{fill:#FBE1EC;stroke:#D98AAE}.note-fold{filter:brightness(.93)}.note-tx{font:12px var(--f-ui);fill:#2B2A27}.note-ln{stroke-width:1.4;stroke-dasharray:5 4;fill:none}.note-dot{stroke:none}.note-ln.nl-y{stroke:#C9A227}.note-dot.nl-y{fill:#C9A227}.note-ln.nl-b{stroke:#5E8BC7}.note-dot.nl-b{fill:#5E8BC7}.note-ln.nl-g{stroke:#5FA36B}.note-dot.nl-g{fill:#5FA36B}.note-ln.nl-p{stroke:#C9709A}.note-dot.nl-p{fill:#C9709A}
+.cor :is(line,polyline,path,rect,polygon,ellipse,circle):not(.hitl):not(.hitbox):not(.selbox):not(.frombox):not(.dfbox):not(.boat-bg),:is(line,polyline,path,rect,polygon,ellipse,circle).cor{stroke:var(--cor)}
+.cor :is(.ent,.att,.dia,.mo,.lko),:is(.tbox,.rbox).cor{fill:var(--cor-bg)}.cor :is(.ent.in,.dia.in,.ent.hd,.dia.hd){fill:none}.cor :is(.ipk,.ifk,.icol,.mk.fill),.rhead.cor,.thd.cor{fill:var(--cor)}.cor .inul{fill:none}
+.cor :is(text,tspan),text.cor,text.cor tspan{fill:var(--cor)}.cor .card{fill:var(--cor)}.thx{}.cor .thx{fill:#fff}`;
+const SVG_CSS=SVG_RULES.replace(/var\(--([\w-]+)\)/g,(_,k)=>({cor:'#D32F2F','cor-bg':'#FDECEA'})[k]||LIGHT[k]||'#000');
 function svgParts(p,modes){
   const ed=new Editor(null);ed.p={bo:cleanModel(p.bo||{nodes:[],links:[],notes:[]},'bo'),er:cleanModel(p.er,'er'),rel:cleanModel(p.rel,'rel'),ded:cleanModel(p.ded,'ded')};
   const out={};
@@ -66,12 +69,15 @@ function verNota(enun,i,old,nw){const L=n=>(LANG()==='en'?'Version ':'Versión '
   if(String(old).trim()){const o=L(old);if(t.endsWith(o))t=t.slice(0,-o.length).replace(/\s+$/,'');}
   if(String(nw).trim())t=(t?t+'\n\n':'')+L(nw);return t;}
 const VSEND={enun:['el enunciado','el enunciado','el enunciado'],bo:['el boceto','el boceto','el boceto'],er:['el E-R','el E-R','el E-R'],rel:['el relacional','el relacional','el relacional'],ded:['el DED','el DED','el DED'],sql:['el SQL','el SQL','el SQL']};
+// «Exportar ejercicio»: una imagen PNG con el E-R, el relacional y el DED, y el SQL aparte en un .txt (en la subcarpeta Captura)
 async function captureProject(p){
-  const c=captureSVG(p);if(!c)return null;
+  const sql=Settings.get().captureSql===false?'':String(p.sql||'').replace(/\s+$/,'');
+  const nm=p.name+(Array.isArray(p.vers)&&p.vers.length>1?' (versión '+((p.vcur||0)+1)+')':'');
+  const c=captureSVG(p);if(!c)return sql.trim()?window.api.saveCapture(p.folder,nm,null,sql):null;
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(c.svg);await img.decode();
   const sc=Math.min(+Settings.get().captureScale||2,12000/Math.max(c.w,c.h));const cv=document.createElement('canvas');cv.width=Math.round(c.w*sc);cv.height=Math.round(c.h*sc);
   const x=cv.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0,c.w,c.h);
-  return window.api.saveCapture(p.folder,p.name+(Array.isArray(p.vers)&&p.vers.length>1?' (versión '+((p.vcur||0)+1)+')':''),cv.toDataURL('image/png').split(',')[1]);
+  return window.api.saveCapture(p.folder,nm,cv.toDataURL('image/png').split(',')[1],sql.trim()?sql:null);
 }
 
 /* ===================== Exportar a ERDPlus ===================== */
@@ -98,6 +104,40 @@ function toERDPlus(er,raw){
   const width=Math.max(800,...er.nodes.map(n=>X0(n)+n.w+60)),height=Math.max(600,...er.nodes.map(n=>Y0(n)+n.h+60));
   if(raw)return {shapes,connectors,width,height};
   return JSON.stringify({version:2,www:'erdplus.com',shapes,connectors,width,height});
+}
+// Tipo de MySQL → tipo de ERDPlus (modelo relacional): INT, VARCHAR(n)+size, CHAR(n)+size, NUMERIC(p s)+size «p,s», DATE, FLOAT, Custom+size, None
+function erdType(ty){const s=String(ty||'').trim();if(!s)return {type:'None'};const U=s.toUpperCase(),m=U.match(/^([A-Z_]+)\s*(?:\(([^)]*)\))?/),b=m?m[1]:U,a=m&&m[2]?m[2].replace(/\s/g,''):'';
+  if(/^(INT|INTEGER|SMALLINT|MEDIUMINT|BIGINT|SERIAL)$/.test(b))return {type:'INT'};
+  if((b==='TINYINT'&&a==='1')||b==='BOOLEAN'||b==='BOOL')return {type:'Custom',size:'BOOLEAN'};if(b==='TINYINT')return {type:'INT'};
+  if(b==='VARCHAR'&&a)return {type:'VARCHAR(n)',size:a};if(b==='CHAR'&&a)return {type:'CHAR(n)',size:a};
+  if((b==='DECIMAL'||b==='NUMERIC')&&a)return {type:'NUMERIC(p s)',size:a};if(b==='DATE')return {type:'DATE'};if(/^(FLOAT|DOUBLE|REAL)$/.test(b))return {type:'FLOAT'};
+  return {type:'Custom',size:s};}
+// Modelo relacional de ERDPlus (diagramType 2): nodos «Table» con sus columnas; cada clave ajena es UNA columna con foreignKeyProps
+// (sus columnas y la tabla a la que apunta: sourceTableId) y una arista «Relational» de la tabla padre a la hija.
+// Una FK compuesta (CodEd, Numero → Aula) va junta; dos FK a la misma tabla van aparte (se corta por el tamaño de la PK del padre).
+// Los tipos salen del DED (si la tabla está allí) o de la propia columna. El rojo de «Corrección» no se exporta.
+function toERDPlusRel(p,from){
+  const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'x'+Math.random().toString(16).slice(2)+Date.now().toString(16)),warn=[];
+  const src=from==='ded'||!(p.rel&&p.rel.t&&p.rel.t.length)?p.ded:p.rel,T=((src&&src.t)||[]).filter(t=>String(t.n).trim());
+  const ded={};((p.ded&&p.ded.t)||[]).forEach(t=>t.c.forEach(c=>{if(String(c[1]||'').trim())ded[lc(t.n)+'|'+lc(c[0])]=c[1];}));
+  const tyOf=(t,c)=>erdType(ded[lc(t.n)+'|'+lc(c[0])]||c[1]);
+  const ids={},cid={},by={};T.forEach(t=>{ids[t.id]=uuid();by[lc(t.n)]=t;t.c.forEach((c,i)=>cid[t.id+'|'+i]=uuid());});
+  // sitio: las tablas de ERDPlus miden 240 de ancho; se separan lo justo para que no se pisen
+  const hOf=t=>27+24*t.c.length;let k=1;const ov=k=>T.some((a,i)=>T.some((b,j)=>j>i&&Math.abs(a.x*k-b.x*k)<260&&Math.abs(a.y*k-b.y*k)<Math.max(hOf(a),hOf(b))+20));
+  while(k<3&&ov(k))k+=0.1;const x0=Math.min(...T.map(t=>t.x))*k,y0=Math.min(...T.map(t=>t.y))*k;
+  const nodes=[],edges=[];
+  T.forEach(t=>{const g={},groups=[];t.c.forEach(c=>{const f=parseF(c[2]);if(!f.fk)return;if(!by[lc(f.fk)]){warn.push(`«${t.n}.${c[0]}» apunta a «${f.fk}», que no está: sale como columna normal.`);return;}(g[lc(f.fk)]=g[lc(f.fk)]||[]).push(c);});
+    Object.entries(g).forEach(([pn,cs])=>{const P=by[pn],pk=P.c.filter(c=>parseF(c[2]).pk),n=Math.max(1,pk.length),q=Math.ceil(cs.length/n);for(let i=0;i<q;i++)groups.push({P,pk,cs:cs.slice(i*n,i*n+n)});});
+    const inG=new Map();groups.forEach(G=>G.cs.forEach(c=>inG.set(c,G)));const done=new Set(),cols=[];let pos=0;
+    t.c.forEach((c,i)=>{if(!String(c[0]).trim())return;const f=parseF(c[2]),G=inG.get(c);
+      if(!G){const ty=tyOf(t,c);cols.push({id:cid[t.id+'|'+i],name:String(c[0]).trim(),position:pos++,type:ty.type,...(ty.size?{size:ty.size}:{}),isPrimaryKey:!!f.pk,isOptional:!!f.nul,isUnique:!!f.uq});return;}
+      if(done.has(G))return;done.add(G);const gid=uuid(),fs=G.cs.map(x=>parseF(x[2]));
+      const props={foreignKeyGroupId:gid,sourceTableId:ids[G.P.id],columns:G.cs.map((x,j)=>{const pc=G.pk[j]||G.pk[0]||x,pi=G.P.c.indexOf(pc);let ty=tyOf(t,x);if(ty.type==='None'&&pc)ty=tyOf(G.P,pc);
+        return {id:'fk_'+(cid[G.P.id+'|'+pi]||uuid()),name:String(x[0]).trim(),type:ty.type,...(ty.size?{size:ty.size}:{})};})};
+      cols.push({id:'fk_'+uuid(),name:G.cs.length===1?String(G.cs[0][0]).trim():'fk_'+G.P.n,type:'None',isForeignKey:true,foreignKeyProps:props,isPrimaryKey:fs.every(x=>x.pk),isOptional:fs.some(x=>x.nul),isUnique:fs.length===1&&!!fs[0].uq,position:pos++});
+      edges.push({id:ids[G.P.id]+'->'+ids[t.id]+'_'+gid,type:'Relational',source:ids[G.P.id],target:ids[t.id],targetHandle:'foreign-key-handle-'+gid,markerStart:{type:'arrow'},data:{foreignKeyProps:props}});});
+    nodes.push({id:ids[t.id],type:'Table',position:{x:Math.round(t.x*k-x0+40),y:Math.round(t.y*k-y0+40)},data:{label:String(t.n).trim(),isConnectable:false,columns:cols,numberOfGroups:0,isSelected:false},measured:{width:240,height:27+24*cols.length},selected:false,dragging:false});});
+  return {text:JSON.stringify({diagramType:2,data:{nodes,edges,viewport:{x:0,y:0,zoom:1}},name:p.name+' (relacional)'}),warn};
 }
 // ERDPlus actual (desde 2025): {diagramType:1, data:{nodes, edges, viewport}} con nodos de React Flow.
 // Los atributos y los subtipos cuelgan de su dueño (parentId) con la posición relativa a él. La jerarquía es nativa:
@@ -307,6 +347,7 @@ const RESUMEN_EN=["Projects saved as folders in «Modelados BDD», wherever you 
 const parOf=f=>{f=String(f||'');const i=f.lastIndexOf('/');return i<0?'':f.slice(0,i);},leafOf=f=>String(f||'').slice(String(f||'').lastIndexOf('/')+1);
 // Novedades en inglés por versión (las nuevas; las antiguas están en CHANGELOG.txt)
 const NOV_EN={
+  '4.8':["Correction: «Correction» button in the sketch, the E-R, the relational model and the DSD. While it is on, what you add or change comes out in red (entities, attributes, relationships, cardinalities, tables and columns), so you can see what you were missing. It is only visual: the SQL and ERDPlus export normally. You can set or remove the red by hand in each element's panel, on each column («Red») and in each sketch attribute's menu, and «Remove the red» clears it all. When passing from the E-R to the relational model and the DSD, new things stay red.", "Export exercise: besides the image with the E-R, the relational model and the DSD, the SQL is saved separately in a text file («… - SQL.txt») in the Captura subfolder. What is marked red comes out red in the image.", "ERDPlus: the relational model can now be exported too (its tables, primary and foreign keys, with the DSD types; composite FKs go together), and an ERDPlus relational model can be imported into the relational model or the DSD.", "Notes: they can be linked to an element with a line. Press «Connect» (or «Relate», or Shift + click), then the note and then the element; doing it again removes it. The note's panel lists its lines. When passing from the E-R to the relational model, the note is linked to the table with the same name.", "Sketch: switching windows (Alt+Tab) no longer deletes the commas or the line you were typing."],
   '4.7.2':["N:M tables made by hand: ticking FK on a column picks the table it points to by itself (DNI → Profesor, IdCurso → Curso, CodEd and Numero → Aula). Before, they all pointed to the same table and the DSD joined them as if they were a single FK; now each one is PK and FK to its own table, with its own line."],
   '4.7.1':["Hierarchies: the supertype no longer depends on which one is higher up. It is the entity with the primary key; the ones without a key of their own are the subtypes (they inherit the key). It is fixed automatically when joining the triangle, setting the key and opening a project.", "Hierarchies: if the supertype is below the subtypes, the triangle (or the d/o circle) turns round and points at it."],
   '4.7':["ERDPlus: «Export» lets you choose the new erdplus.com format (the current one) or the old one. In the new one the hierarchy uses ERDPlus’s own supertype (d/o circle, total or partial), not «es» relationships.", "ERDPlus: importing reads both formats, new and old, and the hierarchy comes back with its triangle.", "E-R: exclusive relationship. Select the entity and under «Exclusive relationship» tick the relationships it takes part in one or the other: the arc crossing their lines is drawn."],
@@ -336,6 +377,11 @@ const NOVEDADES_EN=["After updating, the app window always shows up in front (be
   'More settings: what opens first, tab when opening a project, recents, SQL (DBMS, DROP DATABASE, sample rows), saving images and «Export exercise» quality.',
   'The notation option is gone (always Chen again).'];
 const NOVEDADES=[
+  "4.8: Corrección: botón «Corrección» en el boceto, el E-R, el relacional y el DED. Con él activado, lo que añades o cambias sale en rojo (entidades, atributos, relaciones, cardinalidades, tablas y columnas), para ver qué te faltaba. Es solo visual: el SQL y ERDPlus se exportan normal. Se puede poner o quitar el rojo a mano en el panel de cada elemento, en cada columna («Rojo») y en el menú de cada atributo del boceto, y «Quitar el rojo» lo borra todo. Al pasar del E-R al relacional y al DED, lo nuevo sigue en rojo.",
+  "4.8: Exportar ejercicio: además de la imagen con el E-R, el relacional y el DED, el SQL se guarda aparte en un archivo de texto («… - SQL.txt») en la subcarpeta Captura. Lo marcado en rojo sale en rojo en la imagen.",
+  "4.8: ERDPlus: ahora también se exporta el modelo relacional (sus tablas, claves primarias y ajenas, con los tipos del DED; las FK compuestas van juntas), y se importa un modelo relacional de ERDPlus al relacional o al DED.",
+  "4.8: Notas: se pueden unir a un elemento con una línea. Pulsa «Unir» (o «Relacionar», o Mayús + clic), luego la nota y después el elemento; otra vez lo mismo la quita. En el panel de la nota salen sus líneas. Al pasar del E-R al relacional, la nota va unida a la tabla del mismo nombre.",
+  "4.8: Boceto: al cambiar de ventana (Alt+Tab) ya no se borran las comas ni la línea que estabas escribiendo.",
   "4.7.2: tablas N:M hechas a mano: al marcar FK en una columna se elige sola la tabla a la que apunta (DNI → Profesor, IdCurso → Curso, CodEd y Numero → Aula). Antes todas apuntaban a la misma tabla y el DED las juntaba como si fuera una sola FK; ahora cada una es PK y FK a su tabla, con su línea.",
   "4.7.1: jerarquías: el supertipo ya no depende de cuál esté más arriba. Es la entidad que tiene la clave primaria; las que no tienen clave propia son los subtipos (heredan la clave). Se corrige solo al unir el triángulo, al poner la clave y al abrir un proyecto.",
   "4.7.1: jerarquías: si el supertipo está debajo de los subtipos, el triángulo (o el círculo d/o) se da la vuelta y apunta hacia él.",
@@ -687,7 +733,8 @@ const App={
         tog('easy','Modo fácil activado al empezar','Al «Pasar desde mi E-R» también se pasan las relaciones (claves ajenas y tablas N:M).');}
     else if(sec==='exportar'){h=H('Guardar y exportar','Todo se guarda solo al momento, y también con Ctrl+S.')+
         tog('svgFiles','Guardar también una imagen de cada diagrama','Un archivo diagrama.svg junto a cada diagrama.json, para abrirlo sin la app.')+
-        seg('captureScale','Calidad de «Exportar ejercicio»','Tamaño de la imagen PNG. Más grande se ve mejor al imprimir, pero ocupa más.',[[1,'Normal'],[2,'Alta'],[3,'Muy alta']]);}
+        seg('captureScale','Calidad de «Exportar ejercicio»','Tamaño de la imagen PNG. Más grande se ve mejor al imprimir, pero ocupa más.',[[1,'Normal'],[2,'Alta'],[3,'Muy alta']])+
+        tog('captureSql','Guardar también el SQL al «Exportar ejercicio»','El script SQL del proyecto se guarda en un archivo de texto (.txt) al lado de la imagen.');}
     else if(sec==='apariencia'){const th=Theme.get();
       h=H('Apariencia')+`<div class="set-row"><div class="set-lab"><b>Tema</b><small>Auto sigue el modo de Windows.</small></div><div class="seg">${[['light','Claro'],['dark','Oscuro'],['system','Auto']].map(([v,l])=>`<button class="segb" data-theme-set="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div></div>`+
         seg('accent','Color principal','Botones, pestañas y selección.',[['green','Verde'],['blue','Azul'],['purple','Morado'],['orange','Naranja']])+
@@ -1012,7 +1059,7 @@ const App={
     mv.innerHTML=`<header class="ph">
       <input class="pname" id="pname" value="${escA(p.name)}" aria-label="Nombre del proyecto" spellcheck="false">
       ${this.solo||p.act?'':`<button class="ph-win" data-act="window" title="Abrir solo este proyecto en una ventana nueva, a pantalla completa" aria-label="Abrir en ventana"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="10" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.5 1.5h6v6M14.5 1.5 8 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>`}
-      ${p.act?this.actBar(p):`<div class="ph-acts"><div class="ph-grp" role="group" aria-label="Exportar"><span class="ph-lab">Exportar</span>${B('capture','Ejercicio','','Guarda una imagen con el E-R, el relacional y el DED en la subcarpeta Captura')}${B('export','Código','','Genera un código para pasar el proyecto a otra persona')}</div><div class="ph-grp" role="group" aria-label="Proyecto">${B('compare','Comparar','','Compara este proyecto con otro (o con un código) y te dice qué cambia')}${B('dup','Duplicar','','Duplicar el proyecto o hacer otra versión del mismo ejercicio')}${B('reveal','Abrir carpeta')}</div><div class="ph-grp" role="group" aria-label="Borrar">${B('clearproj','Vaciar','danger','Borra todos los diagramas sin borrar el proyecto')}${this.solo?'':B('delproj','Eliminar','danger')}</div></div>`}</header>${this.verBar(p)}
+      ${p.act?this.actBar(p):`<div class="ph-acts"><div class="ph-grp" role="group" aria-label="Exportar"><span class="ph-lab">Exportar</span>${B('capture','Ejercicio','','Guarda una imagen con el E-R, el relacional y el DED, y el SQL en un .txt, en la subcarpeta Captura')}${B('export','Código','','Genera un código para pasar el proyecto a otra persona')}</div><div class="ph-grp" role="group" aria-label="Proyecto">${B('compare','Comparar','','Compara este proyecto con otro (o con un código) y te dice qué cambia')}${B('dup','Duplicar','','Duplicar el proyecto o hacer otra versión del mismo ejercicio')}${B('reveal','Abrir carpeta')}</div><div class="ph-grp" role="group" aria-label="Borrar">${B('clearproj','Vaciar','danger','Borra todos los diagramas sin borrar el proyecto')}${this.solo?'':B('delproj','Eliminar','danger')}</div></div>`}</header>${this.verBar(p)}
       <div class="vtabs" role="tablist">${Object.entries(VIEWS).filter(([v])=>!p.act||(p.act.show||[]).includes(v)).map(([v,l])=>`<button class="vtab" role="tab" data-view="${v}" aria-selected="${this.view===v}">${ICO[v]}<span>${l}</span></button>`).join('')}</div>
       <div class="view" id="view"></div>`;
     // lo que cambia en la versión se escribe también al final de su enunciado («Versión 2: …») y se actualiza al cambiar la nota
@@ -1145,12 +1192,14 @@ const App={
     if(a==='compare'){this.showCompare();return;}
     if(a==='cleardiff'){this.clearDiff();return;}
     if(a==='erdplus'){
-      if(!p.er.nodes.length){toast('Tu E-R está vacío.');return;}
-      this.modal(`<h3>Exportar a ERDPlus</h3><div class="dupopts"><button class="dupo" data-m="erd-new"><b>ERDPlus actual (recomendado)</b><small>El formato que guarda erdplus.com ahora. Las jerarquías salen con su símbolo propio (círculo d / o). No admite relaciones ternarias.</small></button><button class="dupo" data-m="erd-old"><b>Formato antiguo</b><small>El de las versiones anteriores de ERDPlus. Las jerarquías salen como relaciones 1:1 «es».</small></button></div><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button></div>`);return;}
-    if(a==='erdplus-old'||a==='erdplus-new'){
-      let txt,warn=[];try{if(a==='erdplus-new'){const r=toERDPlusNew(cleanModel(p.er,'er'),p.name);txt=r.text;warn=r.warn;}else txt=toERDPlus(cleanModel(p.er,'er'));}catch(e){toast('No se pudo generar: '+e.message,'warn');return;}
+      const hasER=p.er.nodes.length>0,hasT=(p.rel.t||[]).length>0||(p.ded.t||[]).length>0,inT=this.ed&&this.ed.p===p&&(this.ed.mode==='rel'||this.ed.mode==='ded');
+      if(!hasER&&!hasT){toast('No hay nada que exportar: el E-R y las tablas están vacíos.');return;}
+      const relB=hasT?`<button class="dupo" data-m="erd-rel"><b>Modelo relacional</b><small>Las tablas ${(p.rel.t||[]).length?'del relacional':'del DED'}, con sus claves primarias y ajenas, y los tipos del DED. En ERDPlus se abre como «Relational Schema».</small></button>`:'';
+      this.modal(`<h3>Exportar a ERDPlus</h3><div class="dupopts">${inT?relB:''}${hasER?`<button class="dupo" data-m="erd-new"><b>E-R · ERDPlus actual${inT?'':' (recomendado)'}</b><small>El formato que guarda erdplus.com ahora. Las jerarquías salen con su símbolo propio (círculo d / o). No admite relaciones ternarias.</small></button><button class="dupo" data-m="erd-old"><b>E-R · formato antiguo</b><small>El de las versiones anteriores de ERDPlus. Las jerarquías salen como relaciones 1:1 «es».</small></button>`:''}${inT?'':relB}</div><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button></div>`);return;}
+    if(a==='erdplus-old'||a==='erdplus-new'||a==='erdplus-rel'){
+      let txt,warn=[];try{if(a==='erdplus-rel'){const r=toERDPlusRel(p);txt=r.text;warn=r.warn;}else if(a==='erdplus-new'){const r=toERDPlusNew(cleanModel(p.er,'er'),p.name);txt=r.text;warn=r.warn;}else txt=toERDPlus(cleanModel(p.er,'er'));}catch(e){toast('No se pudo generar: '+e.message,'warn');return;}
       if(p._rn){clearTimeout(p._rn);p._rn=null;await this.doRename(p);}
-      const f=await this.run(()=>window.api.saveERDPlus(p.folder,p.name,txt));
+      const f=await this.run(()=>window.api.saveERDPlus(p.folder,p.name+(a==='erdplus-rel'?' (relacional)':''),txt));
       if(f)this.modal(`<h3>Archivo para ERDPlus guardado</h3>${warn.length?`<p class="in-p warn">${warn.map(esc).join('<br>')}</p>`:''}<p>Para abrirlo: entra en <b>erdplus.com</b> y usa <b>Import</b> (o <b>Open</b>) para elegir este archivo:</p><div class="folder-demo" style="margin:0">${esc(f)}</div><div class="mrow"><button class="ebtn" data-m="close">Cerrar</button><button class="ebtn pri" data-m="showfile" data-f="${escA(f)}">Mostrar en la carpeta</button></div>`);
       return;}
     if(a==='dup'){this.modal(`<h3>Duplicar «${esc(p.name)}»</h3><div class="dupopts">${this.solo?'':`<button class="dupo" data-m="dup-proj"><b>Duplicar el proyecto</b><small>Una copia aparte, con otro nombre, en la misma carpeta.</small></button>`}<button class="dupo" data-m="dup-ver"><b>Hacer otra versión</b><small>Dentro de este mismo ejercicio: se crea la versión ${(p.vers?p.vers.length:1)+1} copiando la que tienes abierta. Cada versión va en su carpeta (Version 1, Version 2…) con su enunciado, E-R, relacional, DED y SQL.</small></button></div><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button></div>`);return;}
@@ -1174,6 +1223,9 @@ const App={
       if(p.sql&&p.sql.trim()&&p.sql!==r.sql)this.confirm('Generar el SQL de nuevo',`Se sustituirá el SQL actual por uno nuevo hecho desde el ${from==='ded'?'DED':'relacional'}. Si lo habías cambiado a mano, esos cambios se pierden.`,'Sustituir',put);else put();return;}
     if(a==='erdplus-import'){
       const f=await this.run(()=>window.api.openText({title:t('Importar de ERDPlus'),filters:[{name:t('Diagrama de ERDPlus'),extensions:['erdplus','json']}]}));if(!f)return;
+      {let rt=null;try{rt=fromERDPlusRel(f.text);}catch(e){toast(e.message,'warn');return;}
+       if(rt){this._impRel=rt;const cnt=k=>(p[k].t||[]).length?` <small>Sustituye tus ${p[k].t.length} tabla${p[k].t.length>1?'s':''} (Ctrl+Z lo deshace).</small>`:'';
+         this.modal(`<h3>Modelo relacional de ERDPlus</h3><p>${rt.t.length} tabla${rt.t.length===1?'':'s'}. ¿Dónde lo pongo?</p><div class="dupopts"><button class="dupo" data-m="impr-rel"><b>En el relacional</b>${cnt('rel')}</button><button class="dupo" data-m="impr-ded"><b>En el DED</b>${cnt('ded')}</button><button class="dupo" data-m="impr-both"><b>En los dos</b></button></div><div class="mrow"><button class="ebtn" data-m="close">Cancelar</button></div>`);return;}}
       let er;try{er=fromERDPlus(f.text);}catch(e){toast(e.message,'warn');return;}
       const put=kind=>{if(this.ed.p===p)this.ed.hist.push({mode:'er',data:JSON.stringify(cleanModel(p.er,'er'))});
         if(kind==='rep')p.er={nodes:er.nodes,links:er.links,notes:[...(p.er.notes||[]),...er.notes]};
@@ -1259,7 +1311,7 @@ const App={
       try{const f=await captureProject(p);if(f)done.push([p,f]);else empty.push(p.name);}catch(e){toast('Error con «'+p.name+'»: '+e.message,'warn');}}
     this.updateStatus();
     if(!done.length){toast(empty.length?'No hay nada que capturar: los diagramas están vacíos.':'No se ha podido generar ninguna captura.');return;}
-    this.modal(`<h3>${done.length===1?'Captura guardada':done.length+' capturas guardadas'}</h3><p>Cada imagen tiene el E-R, el relacional y el DED del proyecto, y está en su subcarpeta <b>Captura</b>.</p>
+    this.modal(`<h3>${done.length===1?'Captura guardada':done.length+' capturas guardadas'}</h3><p>Cada imagen tiene el E-R, el relacional y el DED del proyecto, y está en su subcarpeta <b>Captura</b>. Lo marcado en rojo con «Corrección» sale en rojo.${Settings.get().captureSql!==false&&done.some(([p])=>String(p.sql||'').trim())?' El SQL va aparte, en un archivo de texto (<b>… - SQL.txt</b>) al lado de la imagen.':''}</p>
       <div class="folder-demo" style="margin:0">${done.map(([p,f])=>`${ICO.folder} ${esc(p.name)} <span class="d">›</span> Captura <span class="d">›</span> ${esc(f.split(/[\\/]/).pop())}`).join('<br>')}</div>
       ${empty.length?`<p style="margin-top:8px">Sin diagramas (no se ha generado imagen): ${empty.map(esc).join(', ')}</p>`:''}
       <div class="mrow"><button class="ebtn" data-m="close">Cerrar</button><button class="ebtn pri" data-m="showfile" data-f="${escA(done[done.length-1][1])}">Mostrar en la carpeta</button></div>`);
@@ -1300,7 +1352,12 @@ const App={
     if(k==='pk-go'){const sel=[...document.querySelectorAll('[data-pk]:checked')].map(x=>x.dataset.pk),list=this.projects.filter(p=>sel.includes(p.folder));if(!list.length)return;this._pick=sel;
       this.closeModal();if(b.dataset.kind==='cap'){await this.flushAll();await this.captureMany(list);}else this.showCode(list,list.length===1?'Código del proyecto «'+list[0].name+'»':'Código de '+list.length+' proyectos');return;}
     if(k.startsWith('ex-')){await EX.m(k,b);return;}
-    if(k==='erd-new'||k==='erd-old'){this.closeModal();await this.action({dataset:{act:k==='erd-new'?'erdplus-new':'erdplus-old'}});return;}
+    if(k==='impr-rel'||k==='impr-ded'||k==='impr-both'){const p=this.cur,rt=this._impRel;this._impRel=null;this.closeModal();if(!p||!rt)return;
+      const to=k==='impr-both'?['rel','ded']:[k.slice(5)];
+      to.forEach(m=>{if(this.ed.p===p)this.ed.hist.push({mode:m,data:JSON.stringify(cleanModel(p[m],m))});p[m]={t:JSON.parse(JSON.stringify(rt.t)).map(t=>({...t,id:uid()})),notes:p[m].notes||[]};if(p._views)delete p._views[m];});
+      this.touch(p);this.go(p,to[to.length-1]);const nf=rt.t.reduce((s,t)=>s+t.c.filter(c=>/fk:/.test(c[2])).length,0);
+      toast(`Importado de ERDPlus: ${rt.t.length} tablas y ${nf} columnas con clave ajena.`);return;}
+    if(k==='erd-new'||k==='erd-old'||k==='erd-rel'){this.closeModal();await this.action({dataset:{act:{'erd-new':'erdplus-new','erd-old':'erdplus-old','erd-rel':'erdplus-rel'}[k]}});return;}
     if(k==='dup-proj'){this.closeModal();await this.action({dataset:{act:'dupproj'}});return;}
     if(k==='dup-ver'){this.closeModal();if(this.cur)await this.addVer(this.cur);return;}
     if(k==='vsend-to'){const p=this.cur;this.closeModal();if(p)this.sendVerAsk(p,b.dataset.k,+b.dataset.i);return;}

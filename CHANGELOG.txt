@@ -41,6 +41,14 @@ ejercicio de bases de datos, todo en el mismo proyecto.
 HISTORIAL DE VERSIONES
 ======================
 
+v4.8.0  (01/12/2026)
+--------------------
+- Corrección: botón «Corrección» en el boceto, el E-R, el relacional y el DED. Con él activado, lo que añades o cambias sale en rojo (entidades, atributos, relaciones, cardinalidades, tablas y columnas), para ver qué te faltaba. Es solo visual: el SQL y ERDPlus se exportan normal. Se puede poner o quitar el rojo a mano en el panel de cada elemento, en cada columna («Rojo») y en el menú de cada atributo del boceto, y «Quitar el rojo» lo borra todo. Al pasar del E-R al relacional y al DED, lo nuevo sigue en rojo.
+- Exportar ejercicio: además de la imagen con el E-R, el relacional y el DED, el SQL se guarda aparte en un archivo de texto («… - SQL.txt») en la subcarpeta Captura. Lo marcado en rojo sale en rojo en la imagen.
+- ERDPlus: ahora también se exporta el modelo relacional (sus tablas, claves primarias y ajenas, con los tipos del DED; las FK compuestas van juntas), y se importa un modelo relacional de ERDPlus al relacional o al DED.
+- Notas: se pueden unir a un elemento con una línea. Pulsa «Unir» (o «Relacionar», o Mayús + clic), luego la nota y después el elemento; otra vez lo mismo la quita. En el panel de la nota salen sus líneas. Al pasar del E-R al relacional, la nota va unida a la tabla del mismo nombre.
+- Boceto: al cambiar de ventana (Alt+Tab) ya no se borran las comas ni la línea que estabas escribiendo.
+
 v4.7.2  (26/11/2026)
 --------------------
 - tablas N:M hechas a mano: al marcar FK en una columna se elige sola la tabla a la que apunta (DNI → Profesor, IdCurso → Curso, CodEd y Numero → Aula). Antes todas apuntaban a la misma tabla y el DED las juntaba como si fuera una sola FK; ahora cada una es PK y FK a su tabla, con su línea.

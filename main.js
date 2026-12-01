@@ -415,12 +415,14 @@ h('file:erdplus', async (folder, name, text, e) => {
   fs.writeFileSync(r.filePath, String(text), 'utf8');
   return remember(r.filePath);
 });
-h('proj:saveCapture', (folder, name, b64) => {
+// «Exportar ejercicio»: la imagen PNG y, si hay SQL, el script aparte en «<nombre> - SQL.txt» (con saltos de línea de Windows para el Bloc de notas)
+h('proj:saveCapture', (folder, name, b64, sql) => {
   const dir = path.join(S.inside(base(), folder), 'Captura');
   fs.mkdirSync(dir, { recursive: true });
-  const f = path.join(dir, S.safeName(name) + '.png');
-  fs.writeFileSync(f, Buffer.from(String(b64), 'base64'));
-  return remember(f);
+  let f = null;
+  if (b64) { f = path.join(dir, S.safeName(name) + '.png'); fs.writeFileSync(f, Buffer.from(String(b64), 'base64')); remember(f); }
+  if (sql && String(sql).trim()) { const t = path.join(dir, S.safeName(name) + ' - SQL.txt'); fs.writeFileSync(t, '\uFEFF' + String(sql).replace(/\r?\n/g, '\r\n') + '\r\n', 'utf8'); remember(t); if (!f) f = t; }
+  return f;
 });
 // Guardar un texto (exportar .sql para Workbench / phpMyAdmin)
 h('file:saveText', async (o, e) => {

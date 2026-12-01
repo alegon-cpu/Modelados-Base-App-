@@ -1,11 +1,11 @@
 /* ===================== Utilidades ===================== */
-const VERSION='4.7.2'; // tiene que coincidir con package.json (build.sh lo comprueba)
+const VERSION='4.8.0'; // tiene que coincidir con package.json (build.sh lo comprueba)
 const W=6000,H=4000;          // tamaño de la zona de trabajo
 const ZMIN=0.2,ZMAX=3;
 const escA=v=>esc(v).replace(/"/g,'&quot;');
 let uidN=0; const uid=(p='n')=>p+Date.now().toString(36)+(uidN++).toString(36)+Math.random().toString(36).slice(2,6);
-const parseF=s=>{const o={};(s||'').split(' ').forEach(x=>{if(x==='pk')o.pk=1;else if(x==='null')o.nul=1;else if(x==='uq')o.uq=1;else if(x==='pmin')o.pmin=1;else if(x==='cas')o.cas=1;else if(x==='isa')o.isa=1;else if(x.startsWith('fk:'))o.fk=x.slice(3);});return o;};
-const joinF=o=>[o.pk&&'pk',o.nul&&'null',o.uq&&'uq',o.fk&&o.pmin&&'pmin',o.fk&&o.cas&&'cas',o.fk&&o.isa&&'isa',o.fk&&('fk:'+o.fk)].filter(Boolean).join(' ');
+const parseF=s=>{const o={};(s||'').split(' ').forEach(x=>{if(x==='pk')o.pk=1;else if(x==='null')o.nul=1;else if(x==='uq')o.uq=1;else if(x==='pmin')o.pmin=1;else if(x==='cas')o.cas=1;else if(x==='isa')o.isa=1;else if(x==='red')o.red=1;else if(x.startsWith('fk:'))o.fk=x.slice(3);});return o;};
+const joinF=o=>[o.pk&&'pk',o.nul&&'null',o.uq&&'uq',o.fk&&o.pmin&&'pmin',o.fk&&o.cas&&'cas',o.fk&&o.isa&&'isa',o.fk&&('fk:'+o.fk),o.red&&'red'].filter(Boolean).join(' ');
 const lc=s=>String(s||'').trim().toLowerCase();
 const VIEWS={enun:'Enunciado',bo:'Boceto',er:'E-R',rel:'Relacional',ded:'DED',sql:'SQL',test:'Probar'};
 const TYPES=['INT','SMALLINT','TINYINT','VARCHAR(45)','VARCHAR(100)','CHAR(9)','DATE','TIME','DATETIME','DECIMAL(8,2)','TEXT','BOOLEAN'];
@@ -22,9 +22,9 @@ const ICO={
   test:`<svg class="ico" width="15" height="15" viewBox="0 0 16 16"><path d="M4.5 2.5v4.2L1.8 12a1.3 1.3 0 0 0 1.2 1.9h10a1.3 1.3 0 0 0 1.2-1.9l-2.7-5.3V2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M3.5 2.5h9M3.6 9.5h8.8" stroke="currentColor" stroke-width="1.2"/></svg>`,
   sql:`<svg class="ico" width="15" height="15" viewBox="0 0 16 16"><ellipse cx="8" cy="3.5" rx="5.5" ry="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`};
 function toast(msg,kind){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast'+(kind?' '+kind:'');t.setAttribute('role','status');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),kind==='warn'?5200:3200);}
-const cleanNotes=v=>((v&&v.notes)||[]).map(n=>({id:n.id,k:'note',x:n.x,y:n.y,w:n.w||180,c:n.c||'y',text:String(n.text||''),...(n.lk?{lk:1}:{}),...(n.from?{from:String(n.from)}:{})}));
+const cleanNotes=v=>((v&&v.notes)||[]).map(n=>({id:n.id,k:'note',x:n.x,y:n.y,w:n.w||180,c:n.c||'y',text:String(n.text||''),...(n.lk?{lk:1}:{}),...(n.from?{from:String(n.from)}:{}),...(Array.isArray(n.to)&&n.to.length?{to:n.to.map(String)}:{})}));
 // er y bo (boceto) comparten formato: nodos y líneas
-const cleanModel=(v,m)=>(m==='er'||m==='bo')?{nodes:((v&&v.nodes)||[]).map(n=>({id:n.id,k:n.k,n:n.n,x:n.x,y:n.y,f:n.f||{}})),links:((v&&v.links)||[]).map(l=>({id:l.id,a:l.a,b:l.b,c:l.c||null,mn:l.mn??null,mx:l.mx??null,...(l.sup?{sup:1}:{}),...(m==='bo'&&l.n?{n:String(l.n)}:{}),...(l.ea?{ea:l.ea}:{}),...(l.eb?{eb:l.eb}:{}),...(Array.isArray(l.at)&&l.at.length?{at:l.at.map(String)}:{}),...(typeof l.bend==='number'&&l.bend?{bend:l.bend}:{})})),notes:cleanNotes(v)}:{t:((v&&v.t)||[]).map(t=>({id:t.id,n:t.n,x:t.x,y:t.y,c:(t.c||[]).map(c=>[c[0],c[1],c[2]]),...(t.lk?{lk:1}:{})})),notes:cleanNotes(v)};
+const cleanModel=(v,m)=>(m==='er'||m==='bo')?{nodes:((v&&v.nodes)||[]).map(n=>({id:n.id,k:n.k,n:n.n,x:n.x,y:n.y,f:n.f||{}})),links:((v&&v.links)||[]).map(l=>({id:l.id,a:l.a,b:l.b,c:l.c||null,mn:l.mn??null,mx:l.mx??null,...(l.sup?{sup:1}:{}),...(m==='bo'&&l.n?{n:String(l.n)}:{}),...(l.ea?{ea:l.ea}:{}),...(l.eb?{eb:l.eb}:{}),...(Array.isArray(l.at)&&l.at.length?{at:l.at.map(String)}:{}),...(typeof l.bend==='number'&&l.bend?{bend:l.bend}:{}),...(l.red?{red:1}:{})})),notes:cleanNotes(v)}:{t:((v&&v.t)||[]).map(t=>({id:t.id,n:t.n,x:t.x,y:t.y,c:(t.c||[]).map(c=>[c[0],c[1],c[2]]),...(t.lk?{lk:1}:{}),...(t.red?{red:1}:{}),...(t.redn?{redn:1}:{})})),notes:cleanNotes(v)};
 const isNote=n=>!!n&&n.k==='note';
 const NOTE_COLORS={y:'Amarilla',b:'Azul',g:'Verde',p:'Rosa'};
 // Parte el texto de una nota en líneas que caben en su ancho
@@ -246,7 +246,16 @@ function carryNotes(src,dst,tables){if(typeof Settings!=='undefined'&&Settings.g
   const boxes=tables?(dst.t||[]).map(t=>{const s=tableSize(t);return[t.x,t.y,t.x+s.w,t.y+s.h];}):(dst.nodes||[]).map(n=>[n.x-60,n.y-30,n.x+60,n.y+30]);
   dst.notes.forEach(n=>{noteSize(n);boxes.push([n.x,n.y,n.x+n.w,n.y+n.h]);});
   const x0=boxes.length?Math.max(...boxes.map(b=>b[2]))+60:W/2,y0=boxes.length?Math.min(...boxes.map(b=>b[1])):H/2;let y=y0;
-  add.forEach(n=>{const c={id:uid(),k:'note',x:Math.round(Math.min(W-240,x0)),y:Math.round(y),w:n.w||180,text:n.text||'',c:n.c||'y',from:n.from||n.id};noteSize(c);dst.notes.push(c);y+=c.h+24;});
+  // si la nota iba unida a un elemento, se une al del mismo nombre en el otro diagrama (entidad «Alumno» → tabla «Alumno»)
+  const nameOf=id=>{const e=((src.nodes||[]).find(x=>x.id===id))||((src.t||[]).find(x=>x.id===id));return e?lc(e.n):null;};
+  const dstBy=new Map();(tables?(dst.t||[]):(dst.nodes||[]).filter(x=>x.k!=='attr')).forEach(e=>{if(!dstBy.has(lc(e.n)))dstBy.set(lc(e.n),e.id);});
+  add.forEach(n=>{const c={id:uid(),k:'note',x:Math.round(Math.min(W-240,x0)),y:Math.round(y),w:n.w||180,text:n.text||'',c:n.c||'y',from:n.from||n.id};
+    const to=(n.to||[]).map(nameOf).map(k=>k&&dstBy.get(k)).filter(Boolean);if(to.length)c.to=[...new Set(to)];noteSize(c);
+    // la nota unida va junto a su elemento (a la derecha, debajo o a la izquierda) si allí cabe; si no, a la columna de notas
+    const T=c.to&&(tables?(dst.t||[]):(dst.nodes||[])).find(e=>e.id===c.to[0]);let placed=false;
+    if(T){const b=tables?(()=>{const s=tableSize(T);return[T.x,T.y,T.x+s.w,T.y+s.h];})():[T.x-60,T.y-30,T.x+60,T.y+30],free=(x,y)=>x>=0&&y>=0&&!boxes.some(q=>x<q[2]+20&&x+c.w+20>q[0]&&y<q[3]+20&&y+c.h+20>q[1]);
+      for(const [x,yy] of [[b[2]+50,b[1]],[b[0],b[3]+40],[b[0]-c.w-50,b[1]],[b[0],b[1]-c.h-40]])if(free(x,yy)){c.x=Math.round(x);c.y=Math.round(yy);placed=true;break;}}
+    dst.notes.push(c);boxes.push([c.x,c.y,c.x+c.w,c.y+c.h]);if(!placed)y+=c.h+24;});
   return add.length;}
 function tableSize(t){const tmp={W,H,t:[{n:t.n,x:0,y:0,c:t.c}]};prepTables(tmp);return {w:tmp.t[0].w,h:tmp.t[0].h};}
 function layoutTables(tables,X){
@@ -390,7 +399,7 @@ class Editor{
       if(narrower&&this.p&&this.p._views)this.keepSelVisible();this.applyView();});this._ro.observe(this.cv);}
     this.insp.addEventListener('focusin',()=>{this.editing=false;});
     this.insp.addEventListener('input',e=>{const t=e.target;if(t.type==='checkbox'||t.tagName==='SELECT')return;if(!this.editing){this.snap();this.editing=true;}this.apply(t);this.save();this.render();this.markDup();});
-    this.insp.addEventListener('change',e=>{const t=e.target;if(!(t.type==='checkbox'||t.tagName==='SELECT')||t.dataset.pendchk||t.dataset.exc)return;this.snap();this.apply(t);this.save();this.render();this.renderInsp();});
+    this.insp.addEventListener('change',e=>{const t=e.target;if(!(t.type==='checkbox'||t.tagName==='SELECT')||t.dataset.pendchk||t.dataset.exc||t.dataset.corset!==undefined||t.dataset.corcol!==undefined)return;this.snap();this.apply(t);this.save();this.render();this.renderInsp();});
     this.insp.addEventListener('keydown',e=>this.onInspKey(e));
     this._hlDraw=hlWire(this.enT,el.querySelector('.ed-en .hlback'),()=>this.p,()=>this.app.touch(this.p));
     hlBind(el.querySelector('.ed-en .hlbar'),this.enT,()=>this.p,()=>{this.app.touch(this.p);this._hlDraw();});
@@ -408,7 +417,9 @@ class Editor{
       sb.addEventListener('pointerup',end);sb.addEventListener('pointercancel',end);
       sb.addEventListener('dblclick',()=>put(null,true));
       sb.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();put(T.getBoundingClientRect().height+(e.key==='ArrowUp'?-30:30),true);});}
-    this.boT.addEventListener('blur',()=>{clearTimeout(this._boT);if(this.isBo&&this.p&&!this.ro){this.boFromText(this.boT.value);this._boEd=false;this.boSync();}});
+    // Al salir del texto se guarda y se reescribe ordenado. Pero si se sale porque la ventana pierde el foco (Alt+Tab, otra app),
+    // solo se guarda: el texto se deja tal cual (con sus comas y la línea a medias) para seguir escribiendo al volver.
+    this.boT.addEventListener('blur',()=>{clearTimeout(this._boT);if(this.isBo&&this.p&&!this.ro){this.boFromText(this.boT.value);if(!document.hasFocus())return;this._boEd=false;this.boSync();}});
   }
   open(p,mode){
     closeCtx();this.closeSearch&&this.cv&&this.closeSearch();
@@ -416,20 +427,78 @@ class Editor{
     this.p=p;this.mode=mode;this.selIds=new Set();this.selLink=null;this.connect=false;this.from=null;this.pend=null;
     p._views=p._views||{};const first=!p._views[mode];if(first)p._views[mode]={x:0,y:0,z:1};
     if(mode==='er'&&!this.ro&&p.er&&this.fixIsas().length)this.app.touch(p);
+    this.setBase();
     if(mode==='bo')this.boFix();this.boZ.hidden=mode!=='bo';if(mode==='bo'&&this._boH)this._boH();this._boEd=false;this.boT.readOnly=this.ro;this.enT.readOnly=!!p.act;
     this.enP.hidden=!this.showEnun;this.main.classList.toggle('withenun',this.showEnun);this.enT.value=fixBullets(p.enun||'');if(this._hlDraw)this._hlDraw();this.renderSide();
     this.renderTools();this.render();this.renderInsp();
     if(first){if(this.hasContent())this.fit(true);else this.centerView();}else this.applyView();
   }
-  save(){if(this.mode==='er'){const ch=this.fixIsas();if(ch.length)toast(`«${ch.join('», «')}» es el supertipo: es la entidad que tiene la clave primaria.`);}this.app.touch(this.p);}
+  save(){if(this.mode==='er'){const ch=this.fixIsas();if(ch.length)toast(`«${ch.join('», «')}» es el supertipo: es la entidad que tiene la clave primaria.`);}this.corMark();this.app.touch(this.p);}
   // Jerarquías: el supertipo es la entidad con clave primaria; los subtipos no tienen clave propia (la heredan). No depende de cuál esté más arriba.
   // Solo se decide así si exactamente una de las entidades unidas al triángulo tiene clave; si se eligió a mano en el panel (f.supMan) se respeta.
   isaKey(X,e){return X.attrsOf(e).some(a=>a.f&&a.f.k);}
   fixIsas(){const X=this.X(),ch=[];(this.m.nodes||[]).filter(isIsa).forEach(i=>{if(i.f.supMan)return;const ls=X.linksOf(i.id).filter(l=>isEnt(X.other(l,i.id)));if(ls.length<2)return;
     const ks=ls.filter(l=>this.isaKey(X,X.other(l,i.id)));if(ks.length!==1)return;const w=ks[0];if(w.sup&&ls.filter(l=>l.sup).length===1)return;ls.forEach(l=>{if(l===w)l.sup=1;else delete l.sup;});ch.push(X.other(w,i.id).n);});return ch;}
   plainM(){return cleanModel(this.m,this.mode);}
-  snap(){this.hist.push({mode:this.mode,data:JSON.stringify(this.plainM())});if(this.hist.length>100)this.hist.shift();this.redo=this.redo.filter(h=>h.mode!==this.mode);}
-  restore(stackFrom,stackTo){for(let k=stackFrom.length-1;k>=0;k--){if(stackFrom[k].mode===this.mode){const h=stackFrom.splice(k,1)[0];stackTo.push({mode:this.mode,data:JSON.stringify(this.plainM())});this.p[this.mode]=JSON.parse(h.data);this.selIds=new Set();this.selLink=null;this.pend=null;this.save();this.render();this.renderInsp();return true;}}return false;}
+  /* ---------- Modo corrección ---------- */
+  // Con el modo activado, lo que se añade o se cambia se marca en rojo (n.f.red, l.red, t.red / t.redn, columna «red», y en el boceto
+  // f.redat con los atributos). Solo se ve: el SQL, ERDPlus y la comparación lo ignoran. Se compara con el diagrama de antes de cada
+  // cambio (this._base, se guarda en snap). Si una herramienta vuelve a crear el diagrama (pasar del E-R al relacional…), lo que ya
+  // estaba en rojo sigue en rojo aunque el elemento sea nuevo (se busca por nombre).
+  setBase(){try{this._base=this.p&&this.m?{mode:this.mode,m:JSON.parse(JSON.stringify(this.plainM()))}:null;}catch(e){this._base=null;}}
+  corInsp(){if(this.ro||(this.p&&this.p.act))return '';const one=this.single(),l=!one&&this.selLink&&this.m.links?this.m.links.find(x=>x.id===this.selLink):null;
+    let red=null;if(l)red=!!l.red;else if(one&&Array.isArray(one.c))red=!!one.red;else if(one&&one.f&&!isNote(one))red=!!one.f.red;
+    const part=one&&((Array.isArray(one.c)&&(one.redn||one.c.some(c=>parseF(c[2]).red)))||(one.f&&(one.f.redat||[]).length));
+    if(red===null||(!this.cor&&!red&&!part))return '';
+    return `<div class="in-sub">Corrección</div><label class="chk"><input type="checkbox" data-corset${red?' checked':''}> En rojo${l?' (esta línea)':one&&Array.isArray(one.c)?' (toda la tabla)':''}</label>${part&&!red?`<p class="in-p">Tiene ${Array.isArray(one.c)?'columnas':'atributos'} en rojo.</p><button class="ebtn" data-act="cor-off1"><span>Quitar el rojo</span></button>`:''}`;}
+  corPill(){if(!this.cv)return;const on=!!this.cor&&!this.ro;this.cv.classList.toggle('cor-on',on);let p=this.cv.querySelector('.corpill');
+    if(on&&!p){p=document.createElement('div');p.className='corpill';p.textContent='Corrección: lo nuevo sale en rojo';this.cv.appendChild(p);}else if(!on&&p)p.remove();}
+  corHas(){const m=this.m;if(!m)return false;if(this.isER)return m.nodes.some(n=>n.f&&(n.f.red||(n.f.redat||[]).length))||m.links.some(l=>l.red);
+    return m.t.some(t=>t.red||t.redn||t.c.some(c=>parseF(c[2]).red));}
+  corClear(){if(!this.corHas()){toast('No hay nada en rojo en este diagrama.');return;}this.snap();const m=this.m;
+    if(this.isER){m.nodes.forEach(n=>{if(n.f){delete n.f.red;delete n.f.redat;}});m.links.forEach(l=>delete l.red);}
+    else m.t.forEach(t=>{delete t.red;delete t.redn;t.c.forEach(c=>{const f=parseF(c[2]);if(f.red){delete f.red;c[2]=joinF(f);}});});
+    this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();toast('Quitado el rojo de este diagrama. Ctrl+Z lo devuelve.');}
+  corSet(on){const one=this.single(),l=this.selLink&&this.m.links?this.m.links.find(x=>x.id===this.selLink):null;this.snap();
+    if(l){if(on)l.red=1;else delete l.red;}else if(one&&Array.isArray(one.c)){if(on){one.red=1;}else{delete one.red;delete one.redn;one.c.forEach(c=>{const f=parseF(c[2]);if(f.red){delete f.red;c[2]=joinF(f);}});}}
+    else if(one&&one.f){if(on)one.f.red=1;else{delete one.f.red;delete one.f.redat;}}
+    this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();}
+  corCol(k,on){const t=this.single();if(!t||!Array.isArray(t.c)||!t.c[k])return;this.snap();const f=parseF(t.c[k][2]);if(on)f.red=1;else delete f.red;t.c[k][2]=joinF(f);
+    this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();}
+  corMark(){const b=this._base;if(this._noCor||!b||b.mode!==this.mode||!this.p)return;const on=!!this.cor&&!this.ro,m=this.m,o=b.m;if(!m||!o)return;
+    if(this.isER){
+      const keys=mm=>{const X=erIdx(mm),K={};const kn=n=>{if(!n)return '';if(K[n.id]!==undefined)return K[n.id];K[n.id]='?'+n.id;let k='?'+n.id;
+          try{if(isEnt(n))k='E:'+lc(n.n);else if(isRel(n))k='R:'+lc(n.n)+':'+X.ends(n).map(x=>lc(x.e.n)).sort().join(',');
+            else if(isAtt(n))k='A:'+kn(X.ownerOf(n))+':'+lc(n.n);else if(isIsa(n)){const s=X.superOf(n);k='I:'+(s?lc(s.n):n.id);}}catch(e){}
+          return K[n.id]=k;};(mm.nodes||[]).forEach(kn);return K;};
+      const oK=keys(o),nK=keys(m),oId=new Map(o.nodes.map(n=>[n.id,n])),oBy=new Map();o.nodes.forEach(n=>{if(!oBy.has(oK[n.id]))oBy.set(oK[n.id],n);});
+      const strip=f=>{const g={...(f||{})};delete g.red;delete g.redat;delete g.supMan;return g;},sig=(n,noAt)=>{const g=strip(n.f);if(noAt)delete g.at;return JSON.stringify([n.k,n.n,g]);};
+      m.nodes.forEach(n=>{n.f=n.f||{};let p=oId.get(n.id),byName=false;if(!p){p=oBy.get(nK[n.id]);byName=!!p;}
+        if(!p){if(on)n.f.red=1;return;}const pf=p.f||{};
+        if(byName){if(pf.red)n.f.red=1;if(pf.redat)n.f.redat=[...new Set([...(n.f.redat||[]),...pf.redat])];}
+        if(!on||sig(p)===sig(n))return;
+        if(this.isBo&&isEnt(n)&&sig(p,1)===sig(n,1)){ // en el boceto solo cambian sus atributos: se marcan esos, no la entidad entera
+          const a0=new Map((pf.at||[]).map(a=>[lc(atNm(a)),JSON.stringify(a)])),r=new Set(n.f.redat||[]),names=new Set((n.f.at||[]).map(atNm));
+          (n.f.at||[]).forEach(a=>{if(a0.get(lc(atNm(a)))!==JSON.stringify(a))r.add(atNm(a));});n.f.redat=[...r].filter(x=>names.has(x));if(!n.f.redat.length)delete n.f.redat;return;}
+        n.f.red=1;});
+      const lk=(l,K)=>[K[l.a]||l.a,K[l.b]||l.b].sort().join('|'),ls=l=>JSON.stringify([l.c||null,l.mn??null,l.mx??null,!!l.sup,l.ea||null,l.eb||null,l.at||null,l.n||null]);
+      const oL=new Map(o.links.map(l=>[l.id,l])),oLK=new Map();o.links.forEach(l=>{const k=lk(l,oK);if(!oLK.has(k))oLK.set(k,l);});
+      m.links.forEach(l=>{let p=oL.get(l.id),byName=false;if(!p){p=oLK.get(lk(l,nK));byName=!!p;}
+        if(!p){if(on)l.red=1;return;}if(byName&&p.red)l.red=1;
+        if(on&&(ls(p)!==ls(l)||(!byName&&(p.a!==l.a||p.b!==l.b))))l.red=1;});
+      return;}
+    const oT=new Map(o.t.map(t=>[t.id,t])),oTN=new Map();o.t.forEach(t=>{if(!oTN.has(lc(t.n)))oTN.set(lc(t.n),t);});
+    const fs=c=>{const f=parseF(c[2]);delete f.red;return String(c[1]||'').trim().toUpperCase()+'|'+joinF(f);};
+    m.t.forEach(t=>{let p=oT.get(t.id),byName=false;if(!p){p=oTN.get(lc(t.n));byName=!!p;}
+      if(!p){if(on)t.red=1;return;}
+      if(byName){if(p.red)t.red=1;if(p.redn)t.redn=1;}
+      if(on&&!t.red&&String(p.n).trim()!==String(t.n).trim())t.redn=1;
+      const oc=new Map((p.c||[]).map(c=>[lc(String(c[0]).trim()),c]));
+      t.c.forEach(c=>{const q=oc.get(lc(String(c[0]).trim())),f=parseF(c[2]);let red=!!f.red;
+        if(!q){if(on&&String(c[0]).trim())red=true;}else{if(byName&&parseF(q[2]).red)red=true;if(on&&fs(q)!==fs(c))red=true;}
+        if(red&&!f.red){f.red=1;c[2]=joinF(f);}});});}
+  snap(){const data=JSON.stringify(this.plainM());this._base={mode:this.mode,m:JSON.parse(data)};this.hist.push({mode:this.mode,data});if(this.hist.length>100)this.hist.shift();this.redo=this.redo.filter(h=>h.mode!==this.mode);}
+  restore(stackFrom,stackTo){for(let k=stackFrom.length-1;k>=0;k--){if(stackFrom[k].mode===this.mode){const h=stackFrom.splice(k,1)[0];stackTo.push({mode:this.mode,data:JSON.stringify(this.plainM())});this.p[this.mode]=JSON.parse(h.data);this.selIds=new Set();this.selLink=null;this.pend=null;this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();return true;}}return false;}
   undo(){if(!this.restore(this.hist,this.redo))toast('No hay nada que deshacer.');}
   redoIt(){if(!this.restore(this.redo,this.hist))toast('No hay nada que rehacer.');}
 
@@ -439,11 +508,12 @@ class Editor{
     let h='<div class="tgroup">';const st=Settings.get();
     const act=!!(this.p&&this.p.act),CB=(a,txt,tip,fw)=>`<button class="ebtn ch${fw?'f':'b'}" data-act="${a}" title="${tip}">${fw?'':GL.back}<span>${txt}</span>${fw?GL.fwd:''}</button>`,
       CH=(b,f)=>act&&!(f&&/bo2er/.test(f))?'':`</div><div class="tgroup chain" role="group" aria-label="Pasar entre diagramas">${act?'':b}${f}`,
-      ERDP=act?'':`</div><div class="tgroup erdp" role="group" aria-label="ERDPlus"><span class="tlab">ERDPlus</span>${B('erdplus','Exportar','','copy','Guarda tu E-R en un archivo .erdplus que se abre en erdplus.com')}${B('erdplus-import','Importar','','open','Abre un archivo .erdplus y lo pasa a tu E-R')}`;
+      ERDP=act?'':`</div><div class="tgroup erdp" role="group" aria-label="ERDPlus"><span class="tlab">ERDPlus</span>${B('erdplus','Exportar','','copy','Guarda tu diagrama (E-R o relacional) en un archivo .erdplus que se abre en erdplus.com')}${B('erdplus-import','Importar','','open','Abre un archivo .erdplus: un E-R va a tu E-R y un modelo relacional va a tu relacional o a tu DED')}`;
     if(this.isBo) h+=B('ent','Entidad','tool','ent','Pulsa para añadir una entidad, o arrástrala hasta donde la quieras')+B('note','Nota','tool','note','Pulsa para añadir una nota, o arrástrala hasta donde la quieras')+'</div><div class="tgroup">'+B('distribute','Distribuir','','dist','Ordena las entidades en el lienzo')+CH('',CB('bo2er','Pasar al E-R','Crea en el E-R las entidades que falten, con sus atributos, para terminarlas allí',1));
     else if(this.isER) h+=B('ent','Entidad','tool','ent','Pulsa para añadir una entidad, o arrástrala hasta donde la quieras')+B('rel','Relación','tool','rel','Pulsa para añadir una relación, o arrástrala hasta donde la quieras')+B('attr','Atributo','tool','attr','Pulsa para añadir un atributo a lo seleccionado, o arrástralo encima de una entidad')+B('connect','Unir','tool','link','Une dos elementos (también: Mayús + clic)',this.connect)+(true?B('isa','Jerarquía','tool','isa','Generalización / especialización (ISA): pulsa con el supertipo seleccionado, o arrastra el triángulo encima de él'):'')+B('note','Nota','tool','note','Pulsa para añadir una nota, o arrástrala hasta donde la quieras')+'</div><div class="tgroup">'+B('distribute','Distribuir','','dist','Coloca entidades, relaciones y atributos para que se vean bien')+(act?'':B('easy','Modo fácil','toggle','easy','Activado: al pasar el E-R al relacional (y de ahí al DED) también se pasan las relaciones: claves ajenas y tablas N:M',this.easy))+ERDP+CH(CB('er2bo','Actualizar el boceto','Añade al boceto las entidades, atributos y líneas del E-R que le falten (no borra nada)'),CB('er2rel','Pasar al relacional','Va al relacional y crea las tablas a partir de este E-R',1));
-    else h+=B('table','Tabla','tool','table','Pulsa para añadir una tabla, o arrástrala hasta donde la quieras')+B('relate','Relacionar','tool','relate','Relaciona dos tablas (también: Mayús + clic)',this.connect)+B('note','Nota','tool','note','Pulsa para añadir una nota, o arrástrala hasta donde la quieras')+'</div><div class="tgroup">'+B('distribute','Distribuir','','dist','Ordena las tablas: arriba las que no dependen de nadie y debajo las que les apuntan con su clave ajena')+'</div><div class="tgroup">'+B('fromer','Traer de mi E-R','','fromer','Crea aquí las tablas a partir del E-R')+(this.mode==='ded'?B('copyrel','Traer mi relacional','','copy','Copia aquí las tablas del relacional'):'')+B('easy','Modo fácil','toggle','easy','Activado: al pasar desde el E-R también se pasan las relaciones (claves ajenas y tablas N:M)',this.easy)+(this.mode==='rel'?ERDP+CH(CB('rel2er','Actualizar el E-R','Crea en el E-R las entidades, atributos y relaciones que falten a partir de estas tablas'),CB('rel2ded','Pasar al DED','Va al DED y copia allí estas tablas',1)):CH(CB('ded2rel','Actualizar el relacional','Copia estas tablas (con sus claves ajenas) al relacional'),CB('ded2sql','Pasar al SQL','Va al SQL y genera el script a partir de este DED',1)));
+    else h+=B('table','Tabla','tool','table','Pulsa para añadir una tabla, o arrástrala hasta donde la quieras')+B('relate','Relacionar','tool','relate','Relaciona dos tablas (también: Mayús + clic)',this.connect)+B('note','Nota','tool','note','Pulsa para añadir una nota, o arrástrala hasta donde la quieras')+'</div><div class="tgroup">'+B('distribute','Distribuir','','dist','Ordena las tablas: arriba las que no dependen de nadie y debajo las que les apuntan con su clave ajena')+'</div><div class="tgroup">'+B('fromer','Traer de mi E-R','','fromer','Crea aquí las tablas a partir del E-R')+(this.mode==='ded'?B('copyrel','Traer mi relacional','','copy','Copia aquí las tablas del relacional'):'')+B('easy','Modo fácil','toggle','easy','Activado: al pasar desde el E-R también se pasan las relaciones (claves ajenas y tablas N:M)',this.easy)+(this.mode==='rel'?ERDP+CH(CB('rel2er','Actualizar el E-R','Crea en el E-R las entidades, atributos y relaciones que falten a partir de estas tablas'),CB('rel2ded','Pasar al DED','Va al DED y copia allí estas tablas',1)):ERDP+CH(CB('ded2rel','Actualizar el relacional','Copia estas tablas (con sus claves ajenas) al relacional'),CB('ded2sql','Pasar al SQL','Va al SQL y genera el script a partir de este DED',1)));
     const dfo=this.app&&this.app.diff&&this.app.diff.p===this.p;
+    if(!act)h+=`</div><div class="tgroup" role="group" aria-label="Corrección">${B('cor','Corrección','corbtn','','Para corregir: lo que añadas o cambies sale en rojo (solo se ve así; el SQL y ERDPlus se exportan normal)',!!this.cor)}${this.cor||this.corHas()?B('cor-clear','Quitar el rojo','','','Quita el rojo de todo este diagrama'):''}`;
     h+=`</div><div class="tgroup">${B('clear','Vaciar '+VIEWS[this.mode],'danger','clear','Borra todo este diagrama')}</div><span class="tspace"></span>${B('find','Buscar','','find','Buscar en el diagrama (Ctrl+F)')}${dfo?`<button class="ebtn dfchip" data-act="cleardiff" title="Verde: solo en el tuyo · ámbar: distinto. Pulsa para quitar las marcas.">Comparando con «${esc(this.app.diff.with)}» ✕</button>`:''}${B('toggleenun',this.sideName(),'','enun','Mostrar u ocultar el panel de al lado (enunciado u otro diagrama)',this.showEnun)}`;
     if(this.ro)h=`<div class="tgroup"><span class="tnote rotag">${GL.lock} Solo lectura${this.p.act&&this.p.act.state==='over'?(this.p.act.online?': se acabó el tiempo del examen':': se acabó el tiempo de la actividad'):this.p.act&&this.p.act.state==='ready'?(this.p.act.online?': espera a que el profesor empiece el examen':': pulsa «Empezar» para comenzar la actividad'):': esta parte no hay que hacerla'}</span></div><span class="tspace"></span>${B('find','Buscar','','find','Buscar en el diagrama (Ctrl+F)')}${B('toggleenun',this.sideName(),'','enun','Mostrar u ocultar el panel de al lado (enunciado u otro diagrama)',this.showEnun)}`;
     this.tools.innerHTML=h;
@@ -500,7 +570,7 @@ class Editor{
   // Filas de atributos dentro de la caja (pata de gallo y UML)
   rowsOf(o,X){X=X||this.X();const nt=this.not,out=[];
     const lab=a=>{let s=(a.f.d?'/':'')+a.n;if(a.f.m)s+=nt==='uml'?' [*]':' {M}';if(a.f.u&&!a.f.k&&!a.f.p)s+=nt==='uml'?' {unique}':' (U)';if(a.f.o)s+=nt==='uml'?' [0..1]':' (O)';return s;};
-    const add=(a,dep)=>{out.push({id:a.id,t:(dep?'  · ':'')+lab(a),k:!!a.f.k,p:!!a.f.p&&!a.f.k,dep});if(a.f.c)X.attrsOf(a).forEach(x=>add(x,dep+1));};
+    const add=(a,dep)=>{out.push({id:a.id,t:(dep?'  · ':'')+lab(a),k:!!a.f.k,p:!!a.f.p&&!a.f.k,dep,red:!!a.f.red});if(a.f.c)X.attrsOf(a).forEach(x=>add(x,dep+1));};
     [...X.attrsOf(o)].sort((a,b)=>((b.f.k||b.f.p)?1:0)-((a.f.k||a.f.p)?1:0)).forEach(a=>add(a,0));return out;}
   uniqueName(base,list){const set=new Set(list.map(lc));if(!set.has(lc(base)))return base;let i=2;while(set.has(lc(base+i)))i++;return base+i;}
   placeAttr(owner,nn){
@@ -552,7 +622,7 @@ class Editor{
     if(k==='uq'&&on&&s.cols.length>1)toast('Con una FK de varias columnas, la 1:1 se marca con UNIQUE en el SQL.','warn');this.save();this.render();this.renderInsp();}
   toggleAssoc(n){this.snap();if(n.f.as){const X=this.X(),bad=X.linksOf(n.id).filter(l=>isRel(X.other(l,n.id)));if(bad.length){this.m.links=this.m.links.filter(l=>!bad.includes(l));toast(`Se han quitado ${bad.length} línea(s) que la unían a otras relaciones.`);}delete n.f.as;}else n.f.as=1;this.save();this.render();this.renderInsp();}
   connectNodes(aId,bId){
-    if(aId===bId)return;if(isNote(this.node(aId))||isNote(this.node(bId))){toast('Las notas no se unen a nada: son solo para apuntar cosas.');return;}const A=this.node(aId),B=this.node(bId);if(!A||!B)return;const L=this.m.links;
+    if(aId===bId)return;if(isNote(this.node(aId))||isNote(this.node(bId))){this.noteLink(aId,bId);return;}const A=this.node(aId),B=this.node(bId);if(!A||!B)return;const L=this.m.links;
     if(this.isBo){if(!isEnt(A)||!isEnt(B))return;const dupN=L.filter(l=>(l.a===aId&&l.b===bId)||(l.a===bId&&l.b===aId)).length;if(dupN)toast(`Otra relación más entre «${A.n}» y «${B.n}» (ya van ${dupN+1}). Las líneas se curvan solas; arrástralas para doblarlas más.`);
       this.snap();const l={id:uid(),a:aId,b:bId,c:null,mn:null,mx:null};L.push(l);this.save();this.selIds=new Set();this.selLink=l.id;this.render();this.renderInsp();return;}
     if(isIsa(A)||isIsa(B)){const i=isIsa(A)?A:B,e=isIsa(A)?B:A;
@@ -582,7 +652,7 @@ class Editor{
     // relación con entidad
     this.snap();const pr=pairRE(A,B)||[isRel(A)?A:B,isRel(A)?B:A],r=pr[0],e=pr[1];L.push({id:uid(),a:r.id,b:e.id,c:null,mn:null,mx:null});this.save();this.selIds=new Set([r.id]);this.selLink=null;this.render();this.renderInsp();
   }
-  startRelate(aId,bId){if(aId===bId)return;if(isNote(this.node(aId))||isNote(this.node(bId))){toast('Las notas no se unen a nada: son solo para apuntar cosas.');return;}this.pend={a:aId,b:bId,dir:'ab',type:'1N',req:true,ident:false,...(this.mode==='ded'?{ca:{},cb:{},line:'dash'}:{})};this.selIds=new Set([aId,bId]);this.selLink=null;this.connect=false;this.from=null;this.renderTools();this.render();this.renderInsp();}
+  startRelate(aId,bId){if(aId===bId)return;if(isNote(this.node(aId))||isNote(this.node(bId))){this.noteLink(aId,bId);return;}this.pend={a:aId,b:bId,dir:'ab',type:'1N',req:true,ident:false,...(this.mode==='ded'?{ca:{},cb:{},line:'dash'}:{})};this.selIds=new Set([aId,bId]);this.selLink=null;this.connect=false;this.from=null;this.renderTools();this.render();this.renderInsp();}
   createRelation(){
     const P=this.pend;if(!P)return;const A=this.node(P.a),B=this.node(P.b);if(!A||!B){this.pend=null;this.renderInsp();return;}
     if(P.ca){const r=dedPlan(P);if(!r){toast('Faltan cardinalidades: elige máximo y mínimo en las dos preguntas.','warn');return;}Object.assign(P,r);}
@@ -674,6 +744,10 @@ class Editor{
     if(a==='connect'||a==='relate'){this.connect=!this.connect;this.from=null;this.pend=null;b.setAttribute('aria-pressed',String(this.connect));if(this.connect)toast(this.isER?'Pulsa el primer elemento y luego el segundo.':'Pulsa la primera tabla y luego la segunda.');this.render();this.renderInsp();return;}
     if(a==='table'){this.create('table');return;}
     if(a==='distribute'){this.distribute();return;}
+    if(a==='cor'){this.cor=!this.cor;this.setBase();this.renderTools();this.render();this.renderInsp();toast(this.cor?'Modo corrección: lo que añadas o cambies saldrá en rojo. En el SQL y en ERDPlus se exporta normal.':'Modo corrección desactivado. Lo que ya está en rojo se queda en rojo.');return;}
+    if(a==='cor-clear'){this.corClear();return;}
+    if(a==='cor-off1'){this.corSet(false);return;}
+    if(a==='note-unlink'){const n=this.single();if(n&&isNote(n)&&b.dataset.id)this.noteLink(n.id,b.dataset.id);return;}
     if(a==='fromer'){this.fromER();return;}
     if(a==='find'){this.openSearch();return;}
     if(a==='copyrel'){this.copyRel();return;}
@@ -844,7 +918,10 @@ class Editor{
   boAttrMenu(n,i,x,y){const [ai,si]=String(i).split('.'),a=n&&(n.f.at||[])[+ai];if(a==null)return;
     if(si!=null){const sub=atSub(a)[+si];if(sub==null)return;const t=boTy(n,a,sub);
       openCtx(x,y,BO_TY_SUB.map(([k,,l])=>({label:l,check:!!t[k],fn:()=>this.boSetTy(n,a,k,sub)})));return;}
-    const t=boTy(n,a);openCtx(x,y,BO_TY.filter(([k])=>k!=='p'||n.k==='weak'||t.p).map(([k,,l])=>({label:l,check:!!t[k],fn:()=>this.boSetTy(n,a,k)})));}
+    const t=boTy(n,a),nm=atNm(a),red=(n.f.redat||[]).includes(nm);
+    // también se puede poner en rojo (corrección) un atributo suelto del boceto
+    const cor=!this.ro&&!(this.p&&this.p.act)&&(this.cor||red)?[{label:'En rojo (corrección)',check:red,fn:()=>{this.snap();const r=new Set(n.f.redat||[]);if(red)r.delete(nm);else r.add(nm);n.f.redat=[...r];if(!n.f.redat.length)delete n.f.redat;this._noCor=1;this.save();this._noCor=0;this.setBase();this.render();this.renderInsp();}}]:[];
+    openCtx(x,y,[...BO_TY.filter(([k])=>k!=='p'||n.k==='weak'||t.p).map(([k,,l])=>({label:l,check:!!t[k],fn:()=>this.boSetTy(n,a,k)})),...cor]);}
   boSync(){this.boT.value=this.boText();this._boKnown=new Set([...this.m.nodes.filter(n=>isEnt(n)||isRel(n)).map(n=>n.id),...this.m.links.map(l=>l.id)]);}
   boText(){const N={};this.m.nodes.forEach(n=>N[n.id]=n);
     return [...this.m.nodes.filter(isEnt).map(n=>n.n+((n.f.at||[]).length?'; '+n.f.at.join(', '):'')),
@@ -1052,7 +1129,7 @@ class Editor{
       this.render();this.renderInsp();}
   }
   /* ---------- Dibujo ---------- */
-  render(){if(this._raf){cancelAnimationFrame(this._raf);clearTimeout(this._rafT);this._raf=0;}if(!this.p)return;this._miniDirty=true;{const em=this.isER?!this.m.nodes.length:!this.m.t.length;this.cv.dataset.empty=em&&!this.ro?({bo:'Escribe arriba «Entidad; atributos» o pulsa «Entidad» para empezar el boceto',er:'Pulsa «Entidad» en la barra de arriba para empezar tu E-R',rel:'Pulsa «Tabla» o «Pasar desde mi E-R» para empezar el relacional',ded:'Pulsa «Tabla», «Copiar mi relacional» o «Pasar desde mi E-R» para empezar el DED'}[this.mode]||''):'';}if(this.isBo&&this.boT&&document.activeElement!==this.boT)this.boSync();this.svg.innerHTML=this.isER?this.erString(true):this.tablesString(true);if(this.drag&&this._guides)this.svg.insertAdjacentHTML('beforeend',this._guides);this.applyView();}
+  render(){if(this._raf){cancelAnimationFrame(this._raf);clearTimeout(this._rafT);this._raf=0;}if(!this.p)return;this._miniDirty=true;{const em=this.isER?!this.m.nodes.length:!this.m.t.length;this.cv.dataset.empty=em&&!this.ro?({bo:'Escribe arriba «Entidad; atributos» o pulsa «Entidad» para empezar el boceto',er:'Pulsa «Entidad» en la barra de arriba para empezar tu E-R',rel:'Pulsa «Tabla» o «Pasar desde mi E-R» para empezar el relacional',ded:'Pulsa «Tabla», «Copiar mi relacional» o «Pasar desde mi E-R» para empezar el DED'}[this.mode]||''):'';}if(this.isBo&&this.boT&&document.activeElement!==this.boT)this.boSync();this.svg.innerHTML=this.isER?this.erString(true):this.tablesString(true);this.corPill();if(this.drag&&this._guides)this.svg.insertAdjacentHTML('beforeend',this._guides);this.applyView();}
   gridSVG(){if(!Settings.get().grid)return '';return `<defs><pattern id="pdots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" class="pdot"/></pattern></defs><rect x="-400" y="-400" width="${W+800}" height="${H+800}" fill="url(#pdots)"/>`;}
   bandSVG(){const b=this.band;if(!b)return'';return `<rect x="${f1(Math.min(b.x0,b.x1))}" y="${f1(Math.min(b.y0,b.y1))}" width="${f1(Math.abs(b.x1-b.x0))}" height="${f1(Math.abs(b.y1-b.y0))}" class="band"/>`;}
   erString(live){
@@ -1061,7 +1138,7 @@ class Editor{
     const card=(P,u,c,full)=>{const n=[-u[1],u[0]],d=nt==='uml'?20:32,lp=[P[0]+u[0]*d+n[0]*13,P[1]+u[1]*d+n[1]*13],an=n[0]<-.35?'end':n[0]>.35?'start':'middle';
       const txt=nt==='uml'?umlMult(c):`(${c.mn??'?'},${c.mx??'?'})`;if(nt==='crow'&&full)return '';
       return `<text x="${f1(lp[0])}" y="${f1(lp[1]+4)}" text-anchor="${an}" class="card${full?'':' cardq'}">${nt==='crow'?'?':txt}</text>`;};
-    m.links.forEach(l=>{const a=N[l.a],b=N[l.b];if(!a||!b||bo)return;if(hide&&(isAtt(a)||isAtt(b)))return;const on=live&&this.selLink===l.id;
+    m.links.forEach(l=>{const _L=L.length,_M=MK.length,_T=TX.length;(()=>{const a=N[l.a],b=N[l.b];if(!a||!b||bo)return;if(hide&&(isAtt(a)||isAtt(b)))return;const on=live&&this.selLink===l.id;
       const pr=pairRE(a,b),r=pr?pr[0]:null,bnd=a!==b?this.lineBend(l,m):0,G=bnd?boGeo(a,b,bnd):null;
       if(G){const d=`M${f1(a.x)},${f1(a.y)} Q${f1(G.C[0])},${f1(G.C[1])} ${f1(b.x)},${f1(b.y)}`;L+=`<path d="${d}" class="ln${on?' lsel':''}" fill="none"/>`+(live?`<path d="${d}" class="hitl" fill="none" data-lid="${l.id}"/>`:'');}
       else L+=seg([a.x,a.y],[b.x,b.y],'ln'+(on?' lsel':'')+(r&&r.k==='idrel'&&hide?' lid':''))+(live?`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="hitl" data-lid="${l.id}"/>`:'');
@@ -1073,18 +1150,18 @@ class Editor{
           const c={mn:v&&v[0]!=='?'?v[0]:null,mx:v&&v[1]!=='?'?v[1]:null},full=c.mn!=null&&c.mx!=null;
           if(full)MK+=marker(P,u,c.mx==='N',c.mn==='0');else if(c.mx)MK+=markerMax(P,u,c.mx==='N');
           if(full||Settings.get().showCardQ!==false)TX+=card(P,u,c,full);});}
-    });
+    })();if(l.red){const W=(s,i)=>s.length>i?s.slice(0,i)+'<g class="cor">'+s.slice(i)+'</g>':s;L=W(L,_L);MK=W(MK,_M);TX=W(TX,_T);}});
     m.nodes.forEach(n=>{if(hide&&isAtt(n))return;if(bo&&isRel(n))return;let g='';const dup=dups.has(n.id)?' dup':'';const x0=n.x-n.w/2,y0=n.y-n.h/2;
       const rows=(list,top,crowTag)=>list.map((r,i)=>{const y=top+14+i*17,tx=x0+(crowTag?36:10)+(r.dep?6:0);
         let s=crowTag&&(r.k||r.p)?`<text x="${f1(x0+9)}" y="${f1(y)}" class="ktag">${r.p?'PK*':'PK'}</text>`:'';
         s+=`<text x="${f1(tx)}" y="${f1(y)}" class="tx${r.k||r.p?' txk':''}">${esc(r.t)}</text>`;
         if(!crowTag&&(r.k||r.p)){const w=r.t.trim().length*CH;s+=`<line x1="${f1(tx)}" y1="${f1(y+2.5)}" x2="${f1(tx+w)}" y2="${f1(y+2.5)}" class="ul${r.p?' p':''}"/>`;}
-        return s;}).join('');
+        return r.red?`<g class="cor">${s}</g>`:s;}).join('');
       if(isEnt(n)){
         if(!bo&&Array.isArray(n.f.exc)&&n.f.exc.length>=2)g+=this.excArc(n);
         if(bo&&(n.f.at||[]).length){g+=`<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(n.w)}" height="${n.h}" class="ent${dup}"/><path d="M${f1(x0)},${f1(y0+30)} H${f1(x0+n.w)}" class="ent hd"/><text x="${n.x}" y="${f1(y0+20)}" text-anchor="middle" class="tb">${esc(n.n)}</text>`;
           let row=0;n.f.at.forEach((a,i)=>{const t=boTy(n,a),nm=atNm(a),sb=atSub(a),y=y0+34+row*20,tx=x0+10,w=nm.length*CH;let bx=tx+w+8;row+=1+sb.length;
-            let subs='';g+=`<g class="boat" data-boat="${i}"><rect x="${f1(x0+3)}" y="${f1(y)}" width="${f1(n.w-6)}" height="19" rx="3" class="boat-bg"/><text x="${f1(tx)}" y="${f1(y+14)}" class="tx${t.k||t.p?' txk':''}${t.d?' bo-der':''}">${esc(nm)}</text>`;
+            let subs='';g+=`<g class="boat${(n.f.redat||[]).includes(nm)?' cor':''}" data-boat="${i}"><rect x="${f1(x0+3)}" y="${f1(y)}" width="${f1(n.w-6)}" height="19" rx="3" class="boat-bg"/><text x="${f1(tx)}" y="${f1(y+14)}" class="tx${t.k||t.p?' txk':''}${t.d?' bo-der':''}">${esc(nm)}</text>`;
             // cada subatributo se pincha aparte para marcar su tipo
             sb.forEach((x,j)=>{const yy=y+20*(j+1),ts=boTy(n,a,x),sw=x.length*CH;let sx=tx+18+sw+8;
               subs+=`<g class="boat" data-boat="${i}.${j}"><rect x="${f1(tx+14)}" y="${f1(yy)}" width="${f1(x0+n.w-tx-17)}" height="19" rx="3" class="boat-bg"/><path d="M${f1(tx+4)},${f1(yy-6)} V${f1(yy+9)} H${f1(tx+14)}" class="bo-subl"/><text x="${f1(tx+18)}" y="${f1(yy+13)}" class="tx bo-sub${ts.d?' bo-der':''}">${esc(x)}</text>`;
@@ -1123,7 +1200,7 @@ class Editor{
       if(live&&this.selIds.has(n.id))g+=`<rect x="${f1(x0-6)}" y="${f1(y0-6)}" width="${f1(n.w+12)}" height="${n.h+12}" rx="6" class="selbox"/>`;
       if(live&&this.from===n.id)g+=`<rect x="${f1(x0-6)}" y="${f1(y0-6)}" width="${f1(n.w+12)}" height="${n.h+12}" rx="6" class="frombox"/>`;
       if(live&&this.locked(n))g+=lockIcon(x0+n.w-2,y0-2);
-      S+=`<g class="node" data-id="${n.id}">${g}</g>`;});
+      S+=`<g class="node${n.f.red?' cor':''}" data-id="${n.id}">${g}</g>`;});
     const empty=this.items().length||!live?'':`<text x="0" y="0" text-anchor="middle" class="emp">${bo?'Boceto vacío: añade entidades y únelas':'Lienzo vacío: empieza con «Entidad»'}</text>`;
     return (live?this.gridSVG():'')+L+S+MK+TX+this.notesSVG(live)+empty+(live?this.bandSVG():'');
   }
@@ -1141,7 +1218,22 @@ class Editor{
     const grid=live?this.gridSVG():'';
     return grid+inner+Hh+this.notesSVG(live)+empty+(live?this.bandSVG():'');
   }
-  notesSVG(live){const D=live?this.diffMarks():{};return this.notes.map(n=>{let g=noteSVG(n);if(live&&this.locked(n))g+=lockIcon(n.x+n.w-2,n.y-2);
+  // Caja de un elemento (para las líneas de las notas)
+  noteBox(id){const e=(this.isER?this.m.nodes:this.m.t).find(x=>x.id===id);if(!e)return null;
+    if(this.isER)return e.w?{x:e.x-e.w/2,y:e.y-e.h/2,w:e.w,h:e.h,n:e.n}:null;
+    if(this.mode==='ded'){const s=e.w&&e.h?{w:e.w,h:e.h}:tableSize(e);return {x:e.x,y:e.y,w:s.w,h:s.h,n:e.n};}
+    return {x:e.x,y:e.y,w:e.rw||140,h:18+(e.rh||e.c.length*18+8),n:e.n};}
+  noteLinesSVG(){let g='';this.notes.forEach(n=>{if(!Array.isArray(n.to)||!n.to.length)return;noteSize(n);const N={x:n.x,y:n.y,w:n.w,h:n.h},pc=[n.x+n.w/2,n.y+n.h/2];
+    n.to.forEach(id=>{const B=this.noteBox(id);if(!B)return;const qc=[B.x+B.w/2,B.y+B.h/2];if(Math.abs(qc[0]-pc[0])<1&&Math.abs(qc[1]-pc[1])<1)return;
+      const A=rectExit(N,pc,qc),Z=rectExit(B,qc,pc);g+=`<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(Z[0])}" y2="${f1(Z[1])}" class="note-ln nl-${n.c||'y'}"/><circle cx="${f1(Z[0])}" cy="${f1(Z[1])}" r="3.2" class="note-dot nl-${n.c||'y'}"/>`;});});
+    return g;}
+  // Une una nota a un elemento con una línea (o la quita si ya estaba). Se hace con «Unir»/«Relacionar» o Mayús + clic: nota y elemento.
+  noteLink(aId,bId){const A=this.node(aId),B=this.node(bId);if(!A||!B)return;if(isNote(A)&&isNote(B)){toast('Una nota se une a un elemento del diagrama, no a otra nota.');return;}
+    const n=isNote(A)?A:B,e=isNote(A)?B:A;if(this.locked(n)){toast('Esa nota está bloqueada.','warn');return;}this.snap();n.to=Array.isArray(n.to)?n.to:[];const had=n.to.includes(e.id);
+    if(had)n.to=n.to.filter(x=>x!==e.id);else n.to.push(e.id);if(!n.to.length)delete n.to;
+    this.save();this.connect=false;this.from=null;this.selIds=new Set([n.id]);this.selLink=null;this.renderTools();this.render();this.renderInsp();
+    toast(had?`Quitada la línea de la nota a «${e.n||'el elemento'}».`:`Nota unida a «${e.n||'el elemento'}» con una línea.`);}
+  notesSVG(live){const D=live?this.diffMarks():{};return this.noteLinesSVG()+this.notes.map(n=>{let g=noteSVG(n);if(live&&this.locked(n))g+=lockIcon(n.x+n.w-2,n.y-2);
     if(live&&this.selIds.has(n.id))g+=`<rect x="${n.x-6}" y="${n.y-6}" width="${n.w+12}" height="${n.h+12}" rx="6" class="selbox"/>`;
     return `<g class="node notecard" data-id="${n.id}">${g}</g>`;}).join('');}
   markDup(){ // marca en rojo el campo del nombre si está repetido
@@ -1227,7 +1319,8 @@ class Editor{
       h+=`<div class="in-actions"><button class="ebtn" data-act="lock">${GL.lock}<span>${[...this.selIds].every(x=>this.locked(this.node(x)))?'Desbloquear':'Bloquear'} posición</span></button></div>`;}
     else if(isNote(one)){h+=head('Nota')+`<label class="fld">Texto<textarea data-f="ntext" rows="5" spellcheck="true" placeholder="Escribe aquí tu duda o explicación">${esc(one.text||'')}</textarea></label>
         <div class="in-sub">Color</div><div class="seg wide">${Object.entries(NOTE_COLORS).map(([k,v])=>`<button class="segb ncsw nc-${k}" data-ncol="${k}" aria-pressed="${(one.c||'y')===k}">${v}</button>`).join('')}</div>
-        <div class="in-sub">Ancho</div><div class="seg wide">${[[150,'Estrecha'],[200,'Normal'],[280,'Ancha']].map(([w,t])=>`<button class="segb" data-nw="${w}" aria-pressed="${Math.abs((one.w||180)-w)<30}">${t}</button>`).join('')}</div>`+lockChk(one);}
+        <div class="in-sub">Ancho</div><div class="seg wide">${[[150,'Estrecha'],[200,'Normal'],[280,'Ancha']].map(([w,t])=>`<button class="segb" data-nw="${w}" aria-pressed="${Math.abs((one.w||180)-w)<30}">${t}</button>`).join('')}</div>
+        <div class="in-sub">Unida a <span class="cnt">${(one.to||[]).filter(id=>this.noteBox(id)).length}</span></div>${(one.to||[]).map(id=>{const e=(this.isER?this.m.nodes:this.m.t).find(x=>x.id===id);return e?`<div class="notelk"><button class="aitem" data-goto="${e.id}"><span>${esc(e.n||'(sin nombre)')}</span></button><button class="xbtn" data-act="note-unlink" data-id="${e.id}" aria-label="Quitar la línea" title="Quitar la línea">✕</button></div>`:'';}).join('')}<p class="in-p">Para unirla con una línea a un elemento: pulsa «${this.isER?'Unir':'Relacionar'}» (o Mayús + clic), luego la nota y después el elemento. Otra vez lo mismo la quita.</p>`+lockChk(one);}
     else if(this.isBo&&one&&isRel(one)){const es=this.hubEnds(one);
       h+=head('Relación entre varias (boceto)')+`<div class="in-sub">Une a <span class="cnt">${es.length}</span></div><div class="alist">${es.map(e=>`<button class="aitem" data-goto="${e.id}">${GL.ent}<span>${esc(e.n)}</span></button>`).join('')}</div>`+
         `<div class="in-sub">Atributos <span class="cnt">${(one.f.at||[]).length}</span></div><p class="in-p">${(one.f.at||[]).length?one.f.at.map(a=>esc(a)).join(', '):'Escríbelos en el texto de arriba: <code>'+esc(es.map(e=>e.n).join('-'))+'; atributo</code>'}</p>`+lockChk(one)+
@@ -1298,14 +1391,17 @@ class Editor{
       t.c.forEach((c,k)=>{const f=parseF(c[2]),bad=t._dupCols.has(lc(c[0]));
         h+=`<div class="colrow"><input type="text" data-f="cname" data-ci="${k}" value="${escA(c[0])}" placeholder="Columna" aria-label="Nombre de la columna" spellcheck="false" class="${bad?'bad':''}">${ded?`<input type="text" class="ctype" data-f="ctype" data-ci="${k}" value="${escA(c[1])}" list="types" placeholder="Tipo" aria-label="Tipo" spellcheck="false">`:''}
         <button class="xbtn" data-act="delcol" data-ci="${k}" aria-label="Borrar columna">✕</button>
-        <span class="tgs"><label class="tg" title="Clave primaria"><input type="checkbox" data-f="pk" data-ci="${k}" ${f.pk?'checked':''}>${GL.pkcol}<span>PK</span></label><label class="tg" title="Clave ajena"><input type="checkbox" data-f="fk" data-ci="${k}" ${f.fk?'checked':''}>${GL.fkcol}<span>FK</span></label><label class="tg" title="NOT NULL: no puede quedar vacía"><input type="checkbox" data-f="nn" data-ci="${k}" ${f.nul?'':'checked'}>${GL.nncol}<span>NN</span></label><label class="tg" title="UNIQUE: no se puede repetir"><input type="checkbox" data-f="uq" data-ci="${k}" ${f.uq?'checked':''}>${GL.uqcol}<span>Único</span></label></span>
+        <span class="tgs"><label class="tg" title="Clave primaria"><input type="checkbox" data-f="pk" data-ci="${k}" ${f.pk?'checked':''}>${GL.pkcol}<span>PK</span></label><label class="tg" title="Clave ajena"><input type="checkbox" data-f="fk" data-ci="${k}" ${f.fk?'checked':''}>${GL.fkcol}<span>FK</span></label><label class="tg" title="NOT NULL: no puede quedar vacía"><input type="checkbox" data-f="nn" data-ci="${k}" ${f.nul?'':'checked'}>${GL.nncol}<span>NN</span></label><label class="tg" title="UNIQUE: no se puede repetir"><input type="checkbox" data-f="uq" data-ci="${k}" ${f.uq?'checked':''}>${GL.uqcol}<span>Único</span></label>${(this.cor||f.red)&&!this.ro?`<label class="tg tg-cor" title="En rojo (corrección): solo se ve así, se exporta normal"><input type="checkbox" data-corcol="${k}" ${f.red?'checked':''}><span>Rojo</span></label>`:''}</span>
         ${f.fk?`<select data-f="fkt" data-ci="${k}" aria-label="Tabla a la que apunta">${names.map(nm=>`<option ${nm===f.fk?'selected':''}>${esc(nm)}</option>`).join('')}</select>`:''}</div>`;});
       h+=`<div class="in-actions"><button class="ebtn" data-act="addcol">${GL.table}<span>Añadir columna</span></button></div>`+lockChk(t);}
     else h+=head('Propiedades')+`<p class="in-p">Selecciona algo para editarlo.</p>`;
+    h+=this.corInsp();
     if(this.ro)h=`<p class="in-p rotag">${GL.lock} Solo lectura</p>`+h;
     this.insp.innerHTML=h;
     if(this.ro)this.insp.querySelectorAll('input,select,textarea,button:not(.pinb):not([data-goto])').forEach(x=>{x.disabled=true;});
     this.insp.querySelectorAll('[data-pendchk]').forEach(i=>i.addEventListener('change',()=>{this.pend[i.dataset.pendchk]=i.checked;}));
+    this.insp.querySelectorAll('[data-corset]').forEach(i=>i.addEventListener('change',()=>this.corSet(i.checked)));
+    this.insp.querySelectorAll('[data-corcol]').forEach(i=>i.addEventListener('change',()=>this.corCol(+i.dataset.corcol,i.checked)));
     this.insp.querySelectorAll('[data-exc]').forEach(i=>i.addEventListener('change',()=>{const n=this.single();if(!n||!isEnt(n))return;this.snap();const s=new Set(n.f.exc||[]);if(i.checked)s.add(i.dataset.exc);else s.delete(i.dataset.exc);
       n.f.exc=[...s];if(!n.f.exc.length)delete n.f.exc;this.save();this.render();this.renderInsp();}));
     this.markDup();

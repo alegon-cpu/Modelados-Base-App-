@@ -2,7 +2,7 @@
 const SET_DEF={isaNot:'es',bvDone:false,cardMode:'part',boTxtH:0,cbg:'',cbgStr:45,cbgBlur:false,uiScale:100,accent:'green',contrast:false,reduceMotion:false,thick:false,cb:false,focusAll:false,
   grid:true,snap:false,zoomSpeed:'normal',autoUpdate:true,winStart:'max',onTop:false,sqlDialect:'mysql',sampleRows:5,lang:'',
   lines:'straight',showIsa:true,projector:false,keys:{},
-  boDiamond:true,startScreen:'home',openTab:'er',recentN:8,showEnun:true,pinInsp:false,easy:false,showType:true,showCardQ:true,sqlDrop:true,captureScale:2,svgFiles:true,season:false,loader:true,carryNotes:true,sidePane:'enun',minimap:true,guides:true};
+  boDiamond:true,startScreen:'home',openTab:'er',recentN:8,showEnun:true,pinInsp:false,easy:false,showType:true,showCardQ:true,sqlDrop:true,captureScale:2,captureSql:true,svgFiles:true,season:false,loader:true,carryNotes:true,sidePane:'enun',minimap:true,guides:true};
 const Settings={
   _c:null,
   get(){if(this._c)return this._c;let v={};try{v=JSON.parse(localStorage.getItem('mb:set')||'{}')||{};}catch(e){}
@@ -35,6 +35,33 @@ const Settings={
 };
 
 /* ===================== Importar desde ERDPlus ===================== */
+// Modelo relacional de ERDPlus (nuevo: diagramType 2 con nodos «Table»; antiguo: version 2 con shapes «Table»). Devuelve {t:[tablas]}
+// con los tipos pasados a MySQL, o null si el archivo es un E-R. Cada columna de una FK compuesta sale como columna aparte con fk:Tabla.
+function fromERDPlusRel(text){
+  let d;try{d=JSON.parse(String(text||'').replace(/^﻿/,''));}catch(e){throw new Error('El archivo no es un diagrama de ERDPlus válido.');}
+  const ty=(t,s)=>{t=String(t||'');s=String(s??'').trim();const T=t.toUpperCase();if(!t||T==='NONE')return '';
+    if(/^VARCHAR(\(N\)|N)?$/.test(T))return s?'VARCHAR('+s+')':'VARCHAR(50)';if(/^CHAR(\(N\)|N)?$/.test(T))return s?'CHAR('+s+')':'CHAR(1)';
+    if(/^NUMERIC/.test(T)||/^DECIMAL/.test(T))return 'DECIMAL('+(s||'8,2').replace(/\s+/g,',')+')';if(T==='CUSTOM')return s;if(/^INT/.test(T))return 'INT';return /^[a-z]+$/.test(t)?T:t;};
+  // (los nombres con espacios no valen en SQL ni en las marcas de la app: «Póliza de seguro» → «Póliza_de_seguro»)
+  const nm=n=>String(n||'').trim().replace(/\s+/g,'_')||'Tabla',tab=(n,x,y)=>({id:uid(),n:nm(n),x:Math.round(x||0)+60,y:Math.round(y||0)+60,c:[]});
+  // si una columna sale dos veces (una normal y otra como clave ajena), se queda la de la clave ajena
+  const dedup=t=>{const seen=new Map();t.c.forEach((c,i)=>{const k=lc(c[0]),j=seen.get(k);if(j===undefined){seen.set(k,i);return;}const a=parseF(t.c[j][2]),b=parseF(c[2]);
+      const keep=b.fk&&!a.fk?c:t.c[j],f=parseF(keep[2]);if(a.pk||b.pk)f.pk=1;keep[2]=joinF(f);if(!keep[1])keep[1]=(keep===c?t.c[j]:c)[1];t.c[j]=keep;t.c[i]=null;});t.c=t.c.filter(Boolean);return t;};
+  if(d&&d.data&&Array.isArray(d.data.nodes)){const ns=d.data.nodes.filter(n=>n.type==='Table');if(!ns.length)return null;
+    const lab={};ns.forEach(n=>lab[n.id]=nm(n.data&&n.data.label));
+    return {t:ns.map(n=>{const t=tab(lab[n.id],n.position&&n.position.x,n.position&&n.position.y);
+      ((n.data&&n.data.columns)||[]).slice().sort((a,b)=>(a.position??0)-(b.position??0)).forEach(c=>{const fp=c.foreignKeyProps;
+        if(c.isForeignKey&&fp&&Array.isArray(fp.columns)&&fp.columns.length){const P=lab[fp.sourceTableId];
+          fp.columns.forEach(x=>t.c.push([String(x.name||c.name||'').trim(),ty(x.type,x.size),joinF({pk:c.isPrimaryKey?1:0,nul:c.isOptional?1:0,uq:c.isUnique&&fp.columns.length===1?1:0,fk:P||null})]));}
+        else t.c.push([String(c.name||'').trim(),ty(c.type,c.size),joinF({pk:c.isPrimaryKey?1:0,nul:c.isOptional?1:0,uq:c.isUnique&&!c.isPrimaryKey?1:0})]);});
+      return dedup(t);})};}
+  const shapes=Array.isArray(d&&d.shapes)?d.shapes:[];const ts=shapes.filter(s=>s.type==='Table');if(!ts.length)return null;
+  const lab={};ts.forEach(s=>lab[s.details.id]=nm(s.details.name));
+  return {t:ts.map(s=>{const D=s.details,t=tab(D.name,D.x,D.y);
+    (D.attributes||[]).slice().sort((a,b)=>(a.order??0)-(b.order??0)).forEach(a=>{const ref=(a.references||[])[0],P=a.fk&&ref?lab[ref.tableId]:null;
+      (a.names||[]).forEach(x=>t.c.push([String(x).trim(),ty(a.dataType,a.dataTypeSize),joinF({pk:a.pkMember?1:0,nul:a.optional?1:0,uq:a.soloUnique&&!a.pkMember?1:0,fk:P||null})]));});
+    return dedup(t);})};
+}
 function fromERDPlus(text){
   let d;try{d=JSON.parse(String(text||'').replace(/^\uFEFF/,''));}catch(e){throw new Error('El archivo no es un diagrama de ERDPlus válido.');}
   // formato actual de ERDPlus (nodes/edges): se pasa al antiguo y sigue igual

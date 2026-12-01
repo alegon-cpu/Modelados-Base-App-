@@ -13,7 +13,7 @@ const EN={
 'Falta elegir la carpeta':'Choose a folder first','Proyectos':'Projects','Sin nombre':'Untitled','Modelado Bases':'Modelado Bases',
 // Panel
 'Propiedades':'Properties','Selecciona algo para editarlo.':'Select something to edit it.','Nombre':'Name','Texto':'Text','Color':'Color','Ancho':'Width','Estrecha':'Narrow','Normal':'Normal','Ancha':'Wide',
-'Amarilla':'Yellow','Azul':'Blue','Verde':'Green','Rosa':'Pink','Tipo':'Type','Cardinalidades':'Cardinalities','Relación exclusiva':'Exclusive relationship','relación':'relationship','Atributos':'Attributes','Partes':'Parts','Columnas':'Columns','Columna':'Column',
+'Amarilla':'Yellow','Azul':'Blue','Verde':'Green','Rosa':'Pink','Tipo':'Type','Cardinalidades':'Cardinalities','Relación exclusiva':'Exclusive relationship','Script SQL':'SQL script','Unida a':'Linked to','En rojo (corrección)':'In red (correction)','Quitar la línea':'Remove the line','Corrección':'Correction','Quitar el rojo':'Remove the red','En rojo':'In red','Rojo':'Red','Corrección: lo nuevo sale en rojo':'Correction: new things come out in red','Guardar también el SQL al «Exportar ejercicio»':'Also save the SQL with «Export exercise»','El script SQL del proyecto se guarda en un archivo de texto (.txt) al lado de la imagen.':'The project\'s SQL script is saved in a text file (.txt) next to the image.','Quita el rojo de todo este diagrama':'Removes the red from this whole diagram','Para corregir: lo que añadas o cambies sale en rojo (solo se ve así; el SQL y ERDPlus se exportan normal)':'For correcting: what you add or change comes out in red (it only looks like that; the SQL and ERDPlus export normally)','En rojo (corrección): solo se ve así, se exporta normal':'In red (correction): it only looks like that, it exports normally',' (esta línea)':' (this line)',' (toda la tabla)':' (the whole table)','relación':'relationship','Atributos':'Attributes','Partes':'Parts','Columnas':'Columns','Columna':'Column',
 'Alinear':'Align','Repartir':'Distribute','Línea':'Line','Clave primaria':'Primary key','Clave parcial':'Partial key','Opcional':'Optional','Derivado':'Derived','Multivaluado':'Multivalued','Compuesto':'Composite',
 'Subrayado':'Underlined','Subrayado discontinuo':'Dashed underline','Puede quedar vacío':'Can be empty','Se calcula, no se guarda':'Calculated, not stored','Varios valores':'Several values','Formado por partes':'Made of parts',
 'Entidad débil':'Weak entity','Doble rectángulo':'Double rectangle','Identificadora':'Identifying','Doble rombo':'Double diamond','Sin atributos todavía.':'No attributes yet.',
@@ -80,7 +80,7 @@ const EN={
 'Elegir ubicación…':'Choose location…','Usar Documentos':'Use Documents','(el sitio que elijas)':'(the place you choose)',
 'Este proyecto está abierto en otra ventana':'This project is open in another window','Para no pisar los cambios, edítalo allí. Cuando cierres esa ventana, volverá a aparecer aquí con todo lo que hayas hecho.':'To avoid overwriting changes, edit it there. When you close that window it will reappear here with everything you did.',
 'Ir a esa ventana':'Go to that window','No se pudo abrir el proyecto':'The project could not be opened','Cierra esta ventana y ábrelo desde la ventana principal.':'Close this window and open it from the main window.',
-'Abre solo este proyecto en una ventana nueva, a pantalla completa':'Opens only this project in a new full-size window','Guarda una imagen con el E-R, el relacional y el DED en la subcarpeta Captura':'Saves an image with the E-R, the relational and the DSD in the Captura subfolder',
+'Abre solo este proyecto en una ventana nueva, a pantalla completa':'Opens only this project in a new full-size window','Guarda una imagen con el E-R, el relacional y el DED, y el SQL en un .txt, en la subcarpeta Captura':'Saves an image with the E-R, the relational model and the DSD, and the SQL in a .txt, in the Captura subfolder',
 'Genera un código para pasar el proyecto a otra persona':'Creates a code to give the project to someone else','Guarda el E-R en un archivo .erdplus que se abre en erdplus.com':'Saves the E-R as an .erdplus file that opens on erdplus.com',
 'Abre un archivo .erdplus y lo pasa a tu E-R':'Opens an .erdplus file and brings it into your E-R','Borra todos los diagramas sin borrar el proyecto':'Clears all diagrams without deleting the project',
 'Nombre del proyecto':'Project name','Enunciado · se guarda en Enunciado.txt':'Brief · saved in Enunciado.txt',
@@ -94,7 +94,7 @@ const EN={
 'Copia el código y envíaselo a quien quieras (WhatsApp, correo…). Para abrirlo:':'Copy the code and send it to whoever you want (WhatsApp, email…). To open it:','y pegarlo.':'and paste it.',
 'Hay cambios sin guardar':'There are unsaved changes','No se han podido guardar algunos cambios':'Some changes could not be saved','Salir sin guardar':'Quit without saving','Guardar y salir':'Save and quit',
 'tiene cambios que no has guardado.':'has changes you have not saved.','El proyecto':'The project','Captura guardada':'Image saved','capturas guardadas':'images saved','Mostrar en la carpeta':'Show in folder',
-'Cada imagen tiene el E-R, el relacional y el DED del proyecto, y está en su subcarpeta':'Each image has the project\'s E-R, relational and DSD, and is in its subfolder',
+'Cada imagen tiene el E-R, el relacional y el DED del proyecto, y está en su subcarpeta':'Each image has the project\'s E-R, relational model and DSD, and is in its subfolder','El SQL va aparte, en un archivo de texto (':'The SQL goes separately, in a text file (','Lo marcado en rojo con «Corrección» sale en rojo.':'What you marked in red with «Correction» comes out in red.',
 'Archivo para ERDPlus guardado':'ERDPlus file saved','Para abrirlo: entra en':'To open it: go to',', crea o abre un diagrama y usa':', create or open a diagram and use','(o':'(or',') para elegir este archivo:':') to choose this file:',
 'Tu E-R no está vacío':'Your E-R is not empty','¿Qué hago con el diagrama de ERDPlus?':'What should I do with the ERDPlus diagram?','Añadirlo al lado':'Add it alongside','Sustituir mi E-R':'Replace my E-R',
 'Antes de pasarlo hay que arreglar el E-R':'The E-R needs fixing before converting it','Entendido':'Got it','¿Qué hago con lo que ya tienes?':'What should I do with what you already have?','Añadir solo lo que falta':'Add only what is missing','Sustituirlo todo':'Replace everything',
@@ -636,6 +636,15 @@ const EN={
 };
 // Textos con partes variables
 const EN_RX=[
+[/^Para unirla con una línea a un elemento: pulsa «(Unir|Relacionar)» \(o Mayús \+ clic\), luego la nota y después el elemento\. Otra vez lo mismo la quita\.$/,(m,a)=>"To link it to an element with a line: press «"+(a==='Unir'?'Connect':'Relate')+"» (or Shift + click), then the note and then the element. Doing it again removes it."],
+[/^Nota unida a «(.+)» con una línea\.$/,"Note linked to «$1» with a line."],
+[/^Quitada la línea de la nota a «(.+)»\.$/,"Removed the note's line to «$1»."],
+[/^Una nota se une a un elemento del diagrama, no a otra nota\.$/,"A note links to an element of the diagram, not to another note."],
+[/^Modo corrección: lo que añadas o cambies saldrá en rojo\. En el SQL y en ERDPlus se exporta normal\.$/,"Correction mode: what you add or change will come out in red. The SQL and ERDPlus export normally."],
+[/^Modo corrección desactivado\. Lo que ya está en rojo se queda en rojo\.$/,"Correction mode off. What is already red stays red."],
+[/^Quitado el rojo de este diagrama\. Ctrl\+Z lo devuelve\.$/,"Removed the red from this diagram. Ctrl+Z brings it back."],
+[/^No hay nada en rojo en este diagrama\.$/,"There is nothing red in this diagram."],
+[/^Tiene (columnas|atributos) en rojo\.$/,(m,a)=>"It has "+(a==='columnas'?'columns':'attributes')+" in red."],
 [/^«(.+)» es el supertipo: es la entidad que tiene la clave primaria\.$/,"«$1» is the supertype: it is the entity with the primary key."],
 [/^«(.+)» es un subtipo\. «(.+)» es el supertipo: es la que tiene la clave primaria\.$/,"«$1» is a subtype. «$2» is the supertype: it is the one with the primary key."],
 [/^«(.+)» es el supertipo de la jerarquía: tiene la clave primaria\.$/,"«$1» is the supertype of the hierarchy: it has the primary key."],

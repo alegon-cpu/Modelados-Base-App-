@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   list: () => call('proj:list'), load: f => call('proj:load', f), create: (n, parent) => call('proj:create', n, parent), groups: () => call('grp:list'), mkGroup: (parent, n) => call('grp:create', parent, n), renameGroup: (g, n) => call('grp:rename', g, n), removeGroup: g => call('grp:delete', g), move: (f, to) => call('proj:move', f, to), save: (p, svgs) => call('proj:save', p, svgs),
   rename: (f, n) => call('proj:rename', f, n), remove: f => call('proj:delete', f), dup: f => call('proj:dup', f), verAdd: f => call('ver:add', f), verSet: (f, i) => call('ver:set', f, i), verSend: (f, k, i, d) => call('ver:send', f, k, i, d), verDrop: (f, i) => call('ver:drop', f, i),
   reveal: f => call('proj:reveal', f), importDir: () => call('proj:importDir'),
-  saveERDPlus: (f, n, t) => call('file:erdplus', f, n, t), saveCapture: (f, n, b64) => call('proj:saveCapture', f, n, b64), showFile: f => call('file:show', f),
+  saveERDPlus: (f, n, t) => call('file:erdplus', f, n, t), saveCapture: (f, n, b64, sql) => call('proj:saveCapture', f, n, b64, sql), showFile: f => call('file:show', f),
   setTheme: m => call('theme:set', m), sqlWasm: () => call('sqljs:wasm'), setLang: l => call('app:lang', l), reload: () => call('win:reload'),
   winPref: p => call('win:pref', p), winZoom: f => call('win:zoom', f), winFullscreen: () => call('win:fullscreen'), openText: o => call('file:openText', o), saveText: o => call('file:saveText', o),
   updateCheck: () => call('update:check'), updateDownload: u => call('update:download', u), updateInstall: u => call('update:install', u), updatePrepare: u => call('update:prepare', u), updatePage: () => call('update:page'), fromArchive: () => call('app:fromArchive'),
